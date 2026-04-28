@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Branch Analytics Dashboard — Oasis 30</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Mono&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg0:#090d14;--bg1:#0f1623;--bg2:#161e2e;--bg3:#1c2639;
+  --bd:#1f2d42;--bd2:#243349;
+  --txt:#e4eaf4;--txt2:#8a9bb8;--txt3:#4d607c;
+  --blue:#3d8ef0;--blue2:#1a5cbf;--blue-dim:#0d2a5a;
+  --green:#22c97a;--green-dim:#0b3d28;
+  --amber:#f0a832;--amber-dim:#3d2908;
+  --red:#f05656;--red-dim:#3d1010;
+  --purple:#9b6fef;--purple-dim:#2a1a52;
+  --teal:#28c4c4;--teal-dim:#0a3636;
+  --pink:#ef6fa8;
+  --font:'Google Sans',sans-serif;
+  --radius:10px;--radius-sm:6px;
+  --gutter:18px;
+}
+body.light-mode{
+  --bg0:#edf0f5;--bg1:#ffffff;--bg2:#f4f6fa;--bg3:#e4e8f0;
+  --bd:#c8d0df;--bd2:#b0bcd0;
+  --txt:#111827;--txt2:#374151;--txt3:#6b7280;
+  --blue:#1d4ed8;--blue2:#1e40af;--blue-dim:#dbeafe;
+  --green:#065f46;--green-dim:#d1fae5;
+  --amber:#92400e;--amber-dim:#fef3c7;
+  --red:#991b1b;--red-dim:#fee2e2;
+  --purple:#4c1d95;--purple-dim:#ede9fe;
+}
+/* Light mode specific overrides */
+body.light-mode .nav-item{color:var(--txt2)}
+body.light-mode .nav-item:hover{background:var(--bg3);color:var(--txt)}
+body.light-mode .nav-item.active{background:var(--blue-dim);color:var(--blue);border-color:var(--blue2)}
+body.light-mode .kpi-val{color:var(--txt)}
+body.light-mode .kpi-card.c-blue .kpi-val{color:var(--blue)}
+body.light-mode .kpi-card.c-green .kpi-val{color:var(--green)}
+body.light-mode .kpi-card.c-amber .kpi-val{color:var(--amber)}
+body.light-mode .kpi-card.c-red .kpi-val{color:var(--red)}
+body.light-mode .kpi-card.c-purple .kpi-val{color:var(--purple)}
+body.light-mode .chart-box-title{color:var(--txt)}
+body.light-mode .insight-title{color:var(--blue)}
+body.light-mode .insight-item-val{color:var(--txt)}
+body.light-mode .wow-metric{color:var(--txt)}
+body.light-mode .wow-val{color:var(--txt)}
+body.light-mode table.data-table td{color:var(--txt2)}
+body.light-mode .ms-btn{color:var(--txt)}
+body.light-mode .filter-select{color:var(--txt)}
+body.light-mode .section-title{color:var(--txt3)}
+body.light-mode .diff-pos{color:var(--green)}
+body.light-mode .diff-neg{color:var(--red)}
+body.light-mode .kpi-data-table td{color:var(--txt2)}
+body.light-mode .kpi-pts-badge{background:var(--blue-dim);color:var(--blue);border-color:var(--blue2)}
+body.light-mode .kpi-section-name{color:var(--txt)}
+html,body{height:100%;background:var(--bg0);color:var(--txt);font-family:var(--font);font-size:14px;line-height:1.5}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;min-width:220px;background:var(--bg1);border-right:1px solid var(--bd);display:flex;flex-direction:column}
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.sidebar-logo{padding:22px 20px 16px;border-bottom:1px solid var(--bd)}
+.sidebar-logo .logo-title{font-size:15px;font-weight:700;color:var(--txt)}
+.sidebar-logo .logo-sub{font-size:11px;color:var(--txt3);margin-top:2px}
+.sidebar-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--txt2);font-size:13px;font-weight:500;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--bg2);color:var(--txt)}
+.nav-item.active{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue2)}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center}
+.sidebar-footer{padding:14px;border-top:1px solid var(--bd)}
+.refresh-btn{width:100%;background:var(--blue-dim);border:1px solid var(--blue2);color:var(--blue);font-family:var(--font);font-size:13px;font-weight:500;padding:9px;border-radius:var(--radius-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .15s}
+.refresh-btn:hover{background:var(--blue2);color:#fff}
+.refresh-btn .spin{display:inline-block}
+.refresh-btn.loading .spin{animation:spin 1s linear infinite}
+.last-update{font-size:10px;color:var(--txt3);text-align:center;margin-top:6px}
+.mock-badge{background:#2a1a52;border:1px solid #9b6fef;color:#9b6fef;font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;margin-top:6px;text-align:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Topbar ── */
+.topbar{background:var(--bg1);border-bottom:1px solid var(--bd);padding:10px var(--gutter);display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.topbar-title{font-size:15px;font-weight:700;color:var(--txt);margin-right:4px;white-space:nowrap}
+.filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filter-label{font-size:11px;color:var(--txt3);font-weight:500;white-space:nowrap}
+.filter-select{background:var(--bg2);border:1px solid var(--bd2);color:var(--txt);font-family:var(--font);font-size:12px;padding:5px 10px;border-radius:var(--radius-sm);cursor:pointer;outline:none;transition:border .15s}
+.filter-select:hover{border-color:var(--blue2)}
+
+/* ── Multi-select dropdown ── */
+.ms-wrap{position:relative;display:inline-block}
+.ms-btn{background:var(--bg2);border:1px solid var(--bd2);color:var(--txt);font-family:var(--font);font-size:12px;padding:5px 28px 5px 10px;border-radius:var(--radius-sm);cursor:pointer;outline:none;min-width:110px;text-align:left;white-space:nowrap;position:relative;transition:border .15s;line-height:1.4}
+.ms-btn:hover,.ms-btn.open{border-color:var(--blue)}
+.ms-btn::after{content:'▾';position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--txt3);font-size:10px;pointer-events:none}
+.ms-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:190px;background:var(--bg2);border:1px solid var(--blue);border-radius:var(--radius-sm);z-index:99;max-height:230px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.ms-dropdown.open{display:block}
+.ms-option{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:12px;color:var(--txt2);transition:background .1s;user-select:none}
+.ms-option:hover{background:var(--bg3);color:var(--txt)}
+.ms-option input[type=checkbox]{accent-color:var(--blue);width:13px;height:13px;cursor:pointer;flex-shrink:0}
+.ms-option.all-opt{border-bottom:1px solid var(--bd);color:var(--txt);font-weight:600}
+.ms-count{display:inline-block;background:var(--blue);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;margin-left:4px;vertical-align:middle}
+
+/* ── Layout ── */
+.page{display:none;padding:var(--gutter);animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-title{font-size:13px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.kpi-card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--radius);padding:16px 16px 14px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--radius) var(--radius) 0 0}
+.kpi-card.c-blue::before{background:var(--blue)}.kpi-card.c-green::before{background:var(--green)}
+.kpi-card.c-amber::before{background:var(--amber)}.kpi-card.c-red::before{background:var(--red)}
+.kpi-card.c-purple::before{background:var(--purple)}
+.kpi-label{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.kpi-val{font-size:22px;font-weight:700;line-height:1;margin-bottom:4px}
+.kpi-card.c-blue .kpi-val{color:var(--blue)}.kpi-card.c-green .kpi-val{color:var(--green)}
+.kpi-card.c-amber .kpi-val{color:var(--amber)}.kpi-card.c-red .kpi-val{color:var(--red)}
+.kpi-card.c-purple .kpi-val{color:var(--purple)}
+.kpi-sub{font-size:11px;color:var(--txt3)}
+.chart-grid{display:grid;gap:14px;margin-bottom:14px}
+.col-3-2{grid-template-columns:3fr 2fr}.col-1-1{grid-template-columns:1fr 1fr}.col-1{grid-template-columns:1fr}
+.chart-box{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--radius);padding:16px}
+.chart-box-title{font-size:13px;font-weight:600;color:var(--txt);margin-bottom:4px}
+.chart-box-sub{font-size:11px;color:var(--txt3);margin-bottom:14px}
+.chart-wrap{position:relative}.chart-wrap canvas{width:100%!important}
+.insight-box{background:var(--blue-dim);border:1px solid var(--blue2);border-radius:var(--radius);padding:16px}
+.insight-title{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:10px}
+.insight-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.insight-item{background:var(--bg1);border-radius:var(--radius-sm);padding:10px 12px}
+.insight-item-label{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.insight-item-val{font-size:15px;font-weight:700;color:var(--txt)}
+.insight-item-desc{font-size:11px;color:var(--txt2);margin-top:2px}
+.data-table-wrap{overflow-x:auto}
+table.data-table{width:100%;border-collapse:collapse;font-size:12px}
+table.data-table th{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--bd);text-align:left;font-weight:600;cursor:pointer;white-space:nowrap}
+table.data-table th:hover{color:var(--txt2)}
+table.data-table td{padding:7px 10px;border-bottom:1px solid var(--bd);color:var(--txt2);white-space:nowrap}
+table.data-table tr:last-child td{border:none}
+table.data-table tr:hover td{background:var(--bg2)}
+.num-cell{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.badge-red{background:var(--red-dim);color:var(--red)}.badge-amber{background:var(--amber-dim);color:var(--amber)}.badge-green{background:var(--green-dim);color:var(--green)}
+.heatmap-wrap{overflow-x:auto}
+.heatmap-table{border-collapse:separate;border-spacing:3px;font-size:11px}
+.heatmap-table th{padding:4px 8px;color:var(--txt3);font-weight:500;font-size:10px;text-align:center}
+.heatmap-table .row-label{color:var(--txt2);font-weight:500;white-space:nowrap;padding-right:10px;font-size:11px}
+.hm-cell{width:60px;height:28px;border-radius:4px;text-align:center;line-height:28px;font-size:10px;font-weight:500;cursor:default}
+.drilldown-box{background:var(--purple-dim);border:1px solid var(--purple);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.drilldown-title{font-size:13px;font-weight:600;color:var(--purple);margin-bottom:2px}
+.drilldown-sub{font-size:11px;color:var(--txt3)}
+.item-search{background:var(--bg2);border:1px solid var(--bd2);color:var(--txt);font-family:var(--font);font-size:13px;padding:8px 12px;border-radius:var(--radius-sm);width:100%;margin-bottom:12px;outline:none}
+.item-search:focus{border-color:var(--purple)}
+.kpi-section-card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--radius);overflow:hidden}
+.kpi-section-header{background:var(--bg2);padding:12px 16px;border-bottom:1px solid var(--bd)}
+.kpi-section-name{font-size:14px;font-weight:700;color:var(--txt)}
+.loading-overlay{position:fixed;inset:0;background:rgba(9,13,20,.88);display:flex;align-items:center;justify-content:center;z-index:100;flex-direction:column;gap:12px}
+.loading-spinner{width:36px;height:36px;border:3px solid var(--bd);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite}
+.loading-text{color:var(--txt2);font-size:13px}
+.error-banner{background:var(--red-dim);border:1px solid var(--red);border-radius:var(--radius-sm);padding:10px 14px;color:var(--red);font-size:13px;margin-bottom:14px}
+.empty-state{text-align:center;padding:40px;color:var(--txt3)}
+.empty-state .icon{font-size:32px;margin-bottom:8px}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.col-3-2,.col-1-1{grid-template-columns:1fr}}
+
+/* ── KPI Page styles ── */
+.kpi-section-card{background:var(--bg1);border:1px solid var(--bd);border-radius:var(--radius);overflow:hidden}
+.kpi-section-header{background:var(--bg2);padding:12px 16px;border-bottom:1px solid var(--bd)}
+.kpi-section-name{font-size:14px;font-weight:700;color:var(--txt)}
+.kpi-pts-badge{background:var(--blue-dim);border:1px solid var(--blue2);color:var(--blue);font-size:13px;font-weight:700;padding:4px 14px;border-radius:20px;white-space:nowrap}
+.kpi-data-table{width:100%;border-collapse:collapse;font-size:11px}
+.kpi-data-table th{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.03em;padding:6px 10px;border-bottom:1px solid var(--bd);text-align:left;font-weight:600;background:var(--bg2);white-space:nowrap}
+.kpi-data-table td{padding:6px 10px;border-bottom:1px solid var(--bd);color:var(--txt2);white-space:nowrap;font-size:11px}
+.kpi-data-table tr:last-child td{border-bottom:none}
+.kpi-data-table tr:hover td{background:var(--bg2)}
+.kpi-data-table .num-col{text-align:right;font-variant-numeric:tabular-nums}
+.kpi-data-table .score-col{text-align:center;font-weight:700;font-size:13px}
+.kpi-data-table .month-label{color:var(--txt);font-weight:600}
+.kpi-data-table .baseline-row td{background:var(--blue-dim)!important;color:var(--blue)!important}
+.kpi-data-table .current-row td{background:#0b2a1a!important}
+.score-pill{font-size:10px;font-weight:600;padding:2px 8px;border-radius:12px;white-space:nowrap}
+.diff-pos{color:var(--green);font-weight:700}
+.diff-neg{color:var(--red);font-weight:700}
+.diff-neu{color:var(--amber);font-weight:700}
+
+/* ── Week-on-Week styles ── */
+.wow-wrap{margin-bottom:20px}
+.wow-week-header{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;margin-bottom:8px;align-items:end}
+.wow-tag{display:inline-block;font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px}
+.wow-tag-tw{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue2)}
+.wow-tag-lw{background:var(--bg3);color:var(--txt2);border:1px solid var(--bd2)}
+.wow-tag-note{font-size:10px;color:var(--txt3);margin-top:3px;font-style:italic}
+.wow-row{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;align-items:center;margin-bottom:4px}
+.wow-metric{font-size:13px;color:var(--txt);font-weight:500}
+.wow-metric-sub{font-size:11px;color:var(--txt3);margin-top:2px}
+.wow-cell{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--radius-sm);padding:8px 12px;text-align:center}
+.wow-val{font-size:14px;font-weight:700;color:var(--txt)}
+.wow-val-sub{font-size:10px;color:var(--txt3);margin-top:2px}
+.wow-diff-row{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;margin-bottom:10px}
+.wow-pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:12px;white-space:nowrap}
+.wow-good{background:var(--green-dim);color:var(--green)}
+.wow-bad{background:var(--red-dim);color:var(--red)}
+.wow-neu{background:var(--bg3);color:var(--txt3)}
+.wow-base{font-size:11px;color:var(--txt3)}
+.wow-divider{border:none;border-top:1px solid var(--bd);margin:14px 0}
+.wow-ch-header{display:grid;grid-template-columns:80px 1fr 1fr 90px;gap:8px;align-items:center;padding:4px 0;margin-bottom:4px}
+.wow-ch-row{display:grid;grid-template-columns:80px 1fr 1fr 90px;gap:8px;align-items:center;margin-bottom:8px}
+.wow-ch-name{font-size:13px;font-weight:600}
+.wow-bar-wrap{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.wow-bar-fill{height:7px;border-radius:4px}
+.wow-ch-val{font-size:12px;font-weight:500;color:var(--txt);text-align:center}
+.wow-ch-share{font-size:10px;color:var(--txt3);text-align:center;margin-top:2px}
+
+</style>
+</head>
+<body>
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">กำลังโหลดข้อมูล...</div>
+</div>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-title">📊 Branch Analytics</div>
+    <div class="logo-sub">Oasis 30</div>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" id="nav-p1" onclick="goPage('p1',this)"><span class="nav-icon">🏠</span> Executive Overview</button>
+    <button class="nav-item" id="nav-p2" onclick="goPage('p2',this)"><span class="nav-icon">📅</span> Day of Week</button>
+    <button class="nav-item" id="nav-p3" onclick="goPage('p3',this)"><span class="nav-icon">🏆</span> Product Performance</button>
+    <button class="nav-item" id="nav-p4" onclick="goPage('p4',this)"><span class="nav-icon">⚠️</span> Loss Analysis</button>
+    <button class="nav-item" id="nav-p5" onclick="goPage('p5',this)"><span class="nav-icon">🔍</span> Deep Dive</button>
+    <button class="nav-item" id="nav-p6" onclick="goPage('p6',this)"><span class="nav-icon">🎯</span> KPIs</button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="refresh-btn" onclick="refreshData()" id="refreshBtn"><span class="spin">↻</span> Refresh Data</button>
+    <div class="last-update" id="lastUpdate">ยังไม่ได้โหลด</div>
+    <button onclick="toggleTheme()" id="themeBtn" style="width:100%;margin-top:8px;background:var(--bg3);border:1px solid var(--bd2);color:var(--txt2);font-family:var(--font);font-size:12px;padding:7px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s">🌙 Dark Mode</button>
+    <div class="mock-badge" id="mockBadge" style="display:none">⚡ Preview Mode</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">Executive Overview</div>
+    <div class="filter-group">
+      <span class="filter-label">เดือน</span>
+      <select class="filter-select" id="fMonth" onchange="onMonthChange()">
+        <option value="all">ทั้งหมด</option>
+        <option value="2">กุมภาพันธ์</option>
+        <option value="3">มีนาคม</option>
+        <option value="4">เมษายน</option>
+      </select>
+      <span class="filter-label">ช่วงวันที่</span>
+      <input type="date" class="filter-select" id="fDateFrom" onchange="onDateRangeChange()" style="padding:4px 8px;font-size:12px"/>
+      <span class="filter-label" style="padding:0 2px">—</span>
+      <input type="date" class="filter-select" id="fDateTo" onchange="onDateRangeChange()" style="padding:4px 8px;font-size:12px"/>
+      <button class="filter-select" onclick="clearDateFilter()" style="cursor:pointer;background:var(--bg3);font-size:11px;padding:4px 8px" title="ล้างช่วงวันที่">✕</button>
+
+      <span class="filter-label">Division</span>
+      <div class="ms-wrap">
+        <button class="ms-btn" id="msDivisionBtn" onclick="toggleMs('Division')">ทั้งหมด</button>
+        <div class="ms-dropdown" id="msDivisionDrop"></div>
+      </div>
+
+      <span class="filter-label">Department</span>
+      <div class="ms-wrap">
+        <button class="ms-btn" id="msDeptBtn" onclick="toggleMs('Dept')">ทั้งหมด</button>
+        <div class="ms-dropdown" id="msDeptDrop"></div>
+      </div>
+
+      <span class="filter-label">Channel</span>
+      <div class="ms-wrap">
+        <button class="ms-btn" id="msChannelBtn" onclick="toggleMs('Channel')">ทั้งหมด</button>
+        <div class="ms-dropdown" id="msChannelDrop"></div>
+      </div>
+      <button id="applyFilterBtn" onclick="applyFilters()" style="background:var(--blue);border:none;color:#fff;font-family:var(--font);font-size:12px;font-weight:700;padding:6px 16px;border-radius:var(--radius-sm);cursor:pointer;transition:background .15s;white-space:nowrap" onmouseover="this.style.background='#1a5cbf'" onmouseout="this.style.background='var(--blue)'">▶ Apply</button>
+      <button onclick="resetAllFilters()" style="background:var(--bg3);border:1px solid var(--bd2);color:var(--txt3);font-family:var(--font);font-size:11px;padding:5px 10px;border-radius:var(--radius-sm);cursor:pointer;white-space:nowrap">↺ Reset</button>
+    </div>
+  </div>
+
+  <div id="errorBanner" class="error-banner" style="display:none;margin:14px"></div>
+  <div id="dataRangeBar" style="display:none;background:var(--blue-dim);border-bottom:1px solid var(--blue2);padding:5px var(--gutter);font-size:11px;color:var(--blue);display:flex;align-items:center;gap:16px">
+    <span>📅 ข้อมูลทั้งหมด: <b id="dataRangeFrom">—</b> ถึง <b id="dataRangeTo">—</b></span>
+    <span id="filterRangeLabel" style="color:var(--amber);display:none">🔍 แสดงอยู่: <b id="filterRangeText">—</b></span>
+  </div>
+
+  <!-- PAGE 1 -->
+  <div id="p1" class="page active">
+    <div class="kpi-grid">
+      <div class="kpi-card c-blue"><div class="kpi-label">ยอดขายรวม</div><div class="kpi-val" id="s-sales">—</div><div class="kpi-sub">Sales Total TY</div></div>
+      <div class="kpi-card c-green"><div class="kpi-label">Scan Margin</div><div class="kpi-val" id="s-margin">—</div><div class="kpi-sub" id="s-margin-pct">—</div></div>
+      <div class="kpi-card c-purple"><div class="kpi-label">ยอดขายเฉลี่ย / วัน</div><div class="kpi-val" id="s-avg">—</div><div class="kpi-sub" id="s-days">—</div></div>
+      <div class="kpi-card c-amber"><div class="kpi-label">มูลค่า RTC รวม</div><div class="kpi-val" id="s-rtc">—</div><div class="kpi-sub">เสียโอกาส</div></div>
+      <div class="kpi-card c-red"><div class="kpi-label">มูลค่า BAD รวม</div><div class="kpi-val" id="s-bad">—</div><div class="kpi-sub">สินค้าเสียหาย</div></div>
+    </div>
+    <div class="chart-grid col-1" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">ยอดขายรายวัน แยก Channel</div>
+        <div class="chart-box-sub">Sales Total TY × Date — B2C / O2O / B2B</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chartDailyLine"></canvas></div>
+        <div id="channelMixBar" style="display:flex;margin-top:10px;border-radius:6px;overflow:hidden;height:22px"></div>
+        <div id="channelMixLegend" style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+    <div class="chart-grid col-3-2">
+      <div class="chart-box">
+        <div class="chart-box-title">ยอดขายแยก Division</div>
+        <div class="chart-box-sub">Sales Total TY แยกกลุ่มสินค้า</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chartDivisionBar"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">สัดส่วนยอดขาย Channel</div>
+        <div class="chart-box-sub" id="channelDonutSub">% ของยอดรวม</div>
+        <div class="chart-wrap" style="height:160px"><canvas id="chartChannelDonut"></canvas></div>
+        <div id="channelDonutLegend" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div id="p2" class="page">
+
+    <!-- Week-on-Week Comparison -->
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-box-title">📊 Week-on-Week Comparison</div>
+      <div class="chart-box-sub">เปรียบเทียบสัปดาห์ล่าสุด vs สัปดาห์ก่อน — ยอดขาย Margin BAD RTC แยก Channel</div>
+      <div id="wowContainer">
+        <div class="empty-state" style="padding:30px 0"><div class="icon">⏳</div>กำลังโหลด...</div>
+      </div>
+    </div>
+
+    <!-- Existing DoW content -->
+    <div class="chart-grid col-1-1" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">ยอดขายเฉลี่ยแยกวัน</div>
+        <div class="chart-box-sub">Average Sales Total TY per Day of Week</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chartDowBar"></canvas></div>
+      </div>
+      <div class="insight-box">
+        <div class="insight-title">💡 Insight วันขายดี</div>
+        <div class="insight-grid">
+          <div class="insight-item"><div class="insight-item-label">วันขายดีที่สุด</div><div class="insight-item-val" id="ins-peak-day">—</div><div class="insight-item-desc" id="ins-peak-val">—</div></div>
+          <div class="insight-item"><div class="insight-item-label">วันขายน้อยที่สุด</div><div class="insight-item-val" id="ins-low-day">—</div><div class="insight-item-desc" id="ins-low-val">—</div></div>
+          <div class="insight-item"><div class="insight-item-label">ช่วงพีค</div><div class="insight-item-val" id="ins-peak-range">—</div><div class="insight-item-desc">ควรเพิ่มพนักงาน</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-box-title">🔥 Heatmap — Division × วัน</div>
+      <div class="chart-box-sub">ยอดขายแยก Division รายวันในสัปดาห์</div>
+      <div class="heatmap-wrap" id="heatmapWrap"><div class="empty-state"><div class="icon">⏳</div>กำลังโหลด...</div></div>
+    </div>
+
+    <!-- Sales by Hour -->
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-box-title">⏰ ยอดขายเฉลี่ยแยกชั่วโมง</div>
+      <div class="chart-box-sub" id="hourChartSub">Average Sales per Hour (6:00 – 23:00) — เฉลี่ยต่อวันที่มีข้อมูล</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chartHourLine"></canvas></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-box-title">🔥 Heatmap ยอดขาย — Hour × Day of Week</div>
+      <div class="chart-box-sub" id="hourHeatmapSub">ยอดขายเฉลี่ยต่อชั่วโมง แยกตามวัน — เข้มกว่า = ขายดีกว่า</div>
+      <div style="overflow-x:auto" id="hourHeatmapWrap">
+        <div class="empty-state"><div class="icon">⏳</div>กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div id="p3" class="page">
+    <div class="chart-grid col-1-1" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">🏆 Top 20 — ยอดขายสูงสุด</div>
+        <div class="chart-box-sub">Sales Total TY (บาท)</div>
+        <div class="chart-wrap" style="height:360px"><canvas id="chartTopSales"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">🏆 Top 20 — Margin สูงสุด</div>
+        <div class="chart-box-sub">Scan Margin (บาท)</div>
+        <div class="chart-wrap" style="height:360px"><canvas id="chartTopMargin"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-box-title">⚠️ Sales vs Margin — Top 20</div>
+      <div class="chart-box-sub">เปรียบเทียบยอดขายและ margin rate</div>
+      <div class="data-table-wrap">
+        <table class="data-table" id="tblSalesVsMargin">
+          <thead><tr>
+            <th onclick="sortTable('tblSalesVsMargin',0)">#</th>
+            <th onclick="sortTable('tblSalesVsMargin',1)">Item</th>
+            <th onclick="sortTable('tblSalesVsMargin',2)">Division</th>
+            <th onclick="sortTable('tblSalesVsMargin',3)" class="num-cell">Sales</th>
+            <th onclick="sortTable('tblSalesVsMargin',4)" class="num-cell">Margin</th>
+            <th onclick="sortTable('tblSalesVsMargin',5)" class="num-cell">Margin %</th>
+            <th>ประเมิน</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MoM Decline Table -->
+    <div class="chart-box">
+      <div class="chart-box-title">📉 Items ยอดขายลดลง — เดือนนี้ vs เดือนก่อน (Prorate)</div>
+      <div class="chart-box-sub" id="momTableSub">เปรียบเทียบ Prorate เดือนปัจจุบัน vs ยอดจริงเดือนก่อน — เรียงตามยอดลดมากสุด</div>
+      <div class="data-table-wrap">
+        <table class="data-table" id="tblMomDecline">
+          <thead><tr>
+            <th onclick="sortTable('tblMomDecline',0)">#</th>
+            <th onclick="sortTable('tblMomDecline',1)">Item</th>
+            <th onclick="sortTable('tblMomDecline',2)">Division</th>
+            <th onclick="sortTable('tblMomDecline',3)" class="num-cell">เดือนก่อน (Actual)</th>
+            <th onclick="sortTable('tblMomDecline',4)" class="num-cell">เดือนนี้ (Actual)</th>
+            <th onclick="sortTable('tblMomDecline',5)" class="num-cell">เดือนนี้ (Prorate)</th>
+            <th onclick="sortTable('tblMomDecline',6)" class="num-cell">%เปลี่ยนแปลง</th>
+          </tr></thead>
+          <tbody id="tbody-mom"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4 -->
+  <div id="p4" class="page">
+
+    <!-- Summary cards -->
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+      <div class="kpi-card c-red"><div class="kpi-label">BAD รวม</div><div class="kpi-val" id="p4-bad">—</div><div class="kpi-sub" id="p4-bad-pct">—</div></div>
+      <div class="kpi-card c-amber"><div class="kpi-label">RTC รวม</div><div class="kpi-val" id="p4-rtc">—</div><div class="kpi-sub" id="p4-rtc-pct">—</div></div>
+      <div class="kpi-card c-blue"><div class="kpi-label">ยอดขายรวม</div><div class="kpi-val" id="p4-sales">—</div><div class="kpi-sub">Sales Total TY</div></div>
+      <div class="kpi-card c-green"><div class="kpi-label">BAD Vol รวม</div><div class="kpi-val" id="p4-badvol">—</div><div class="kpi-sub">จำนวนชิ้น</div></div>
+    </div>
+
+    <!-- Daily %BAD %RTC line chart -->
+    <div class="chart-box" style="margin-bottom:14px">
+      <div class="chart-box-title">📈 %BAD และ %RTC รายวัน</div>
+      <div class="chart-box-sub">% ของยอดขายแต่ละวัน — ยิ่งน้อยยิ่งดี</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chartLossPct"></canvas></div>
+    </div>
+
+    <!-- Top 20 charts -->
+    <div class="chart-grid col-1-1" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">🔴 Top 20 by RTC</div>
+        <div class="chart-box-sub">มูลค่า Return (฿)</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartTopRtc"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">🟠 Top 20 by BAD</div>
+        <div class="chart-box-sub">มูลค่าเสียหาย (฿)</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartTopBad"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Dept loss + ratio -->
+    <div class="chart-grid col-1-1" style="margin-bottom:14px">
+      <div class="chart-box">
+        <div class="chart-box-title">RTC + BAD แยก Department</div>
+        <div class="chart-box-sub">แผนกไหนมีปัญหามากที่สุด</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chartDeptLoss"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-box-title">%RTC และ %BAD ต่อยอดขาย</div>
+        <div class="chart-box-sub">Top 15 Items ที่มี ratio สูงผิดปกติ</div>
+        <div class="chart-wrap" style="height:220px"><canvas id="chartLossRatio"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Loss table with BAD vol -->
+    <div class="chart-box">
+      <div class="chart-box-title">📋 Loss Summary — Top Items</div>
+      <div class="chart-box-sub">เรียงตาม BAD มากสุด | คลิกหัวคอลัมน์เพื่อ sort</div>
+      <div class="data-table-wrap">
+        <table class="data-table" id="tblLossSummary">
+          <thead><tr>
+            <th onclick="sortTable('tblLossSummary',0)">#</th>
+            <th onclick="sortTable('tblLossSummary',1)">Item</th>
+            <th onclick="sortTable('tblLossSummary',2)">Division</th>
+            <th onclick="sortTable('tblLossSummary',3)" class="num-cell">Sales (฿)</th>
+            <th onclick="sortTable('tblLossSummary',4)" class="num-cell">BAD (฿)</th>
+            <th onclick="sortTable('tblLossSummary',5)" class="num-cell">BAD %</th>
+            <th onclick="sortTable('tblLossSummary',6)" class="num-cell">BAD Vol (ชิ้น)</th>
+            <th onclick="sortTable('tblLossSummary',7)" class="num-cell">RTC (฿)</th>
+            <th onclick="sortTable('tblLossSummary',8)" class="num-cell">RTC %</th>
+          </tr></thead>
+          <tbody id="tbody-loss"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PAGE 5 -->
+  <div id="p5" class="page">
+    <div class="drilldown-box">
+      <div class="drilldown-title">🔍 Deep Dive — เลือก Item</div>
+      <div class="drilldown-sub">ดูแนวโน้มรายวัน, Channel mix, RTC/BAD ของสินค้าที่เลือก</div>
+    </div>
+    <input type="text" class="item-search" id="itemSearch" placeholder="ค้นหาชื่อสินค้า..." oninput="filterItemList()"/>
+    <div style="display:grid;grid-template-columns:280px 1fr;gap:14px">
+      <div class="chart-box" style="max-height:600px;overflow-y:auto;padding:10px"><div id="itemListWrap"></div></div>
+      <div>
+        <div id="drillSummary" style="display:none">
+          <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
+            <div class="kpi-card c-blue">
+              <div class="kpi-label">ยอดขาย</div>
+              <div class="kpi-val" id="dd-sales">—</div>
+              <div class="kpi-sub" id="dd-sales-wk">—</div>
+            </div>
+            <div class="kpi-card c-green">
+              <div class="kpi-label">Margin</div>
+              <div class="kpi-val" id="dd-margin">—</div>
+              <div class="kpi-sub" id="dd-margin-pct">—</div>
+            </div>
+            <div class="kpi-card c-amber">
+              <div class="kpi-label">RTC</div>
+              <div class="kpi-val" id="dd-rtc">—</div>
+              <div class="kpi-sub" id="dd-rtc-pct">—</div>
+            </div>
+            <div class="kpi-card c-red">
+              <div class="kpi-label">BAD</div>
+              <div class="kpi-val" id="dd-bad">—</div>
+              <div class="kpi-sub" id="dd-bad-pct">—</div>
+            </div>
+          </div>
+          <div class="chart-box" style="margin-bottom:14px">
+            <div class="chart-box-title" id="dd-title">แนวโน้มรายวัน</div>
+            <div class="chart-wrap" style="height:180px"><canvas id="chartDrillLine"></canvas></div>
+          </div>
+          <div class="chart-grid col-1-1">
+            <div class="chart-box">
+              <div class="chart-box-title">Channel Mix</div>
+              <div class="chart-wrap" style="height:150px"><canvas id="chartDrillDonut"></canvas></div>
+              <div id="drillDonutLegend" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
+            </div>
+            <div class="chart-box" style="display:none"><canvas id="chartDrillLoss"></canvas></div>
+          </div>
+        </div>
+        <div id="drillEmpty" class="empty-state" style="padding:60px 0"><div class="icon">👈</div><div>เลือกสินค้าจากรายการ</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 6: KPI SCORECARD -->
+  <div id="p6" class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div class="section-title" style="margin-bottom:0">🎯 KPI Scorecard — Oasis 30</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span style="font-size:11px;color:var(--txt3)">Data as of:</span>
+        <span id="kpi-asof" style="font-size:12px;color:var(--blue);font-weight:600">—</span>
+        <span id="kpi-total-badge" style="background:var(--bg3);border:1px solid var(--bd2);border-radius:20px;padding:3px 12px;font-size:12px;color:var(--txt2)">Total: <b id="kpi-total-pts" style="color:var(--amber)">—</b> / 50 pts</span>
+      </div>
+    </div>
+
+    <!-- KPI 1 -->
+    <div class="kpi-section-card" style="margin-bottom:16px">
+      <div class="kpi-section-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="kpi-section-name">📦 KPI 1 — Sale Supermarket B2C &amp; O2O</div>
+          <div style="font-size:11px;color:var(--txt3);margin-top:2px">Channel: B2C + O2O | All Divisions | Baseline = Mar avg/day × วันในเดือน | Score เริ่มนับ Apr</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:var(--txt3)">Max 25 pts</span>
+          <div id="kpi1-score-badge" class="kpi-pts-badge">— pts</div>
+        </div>
+      </div>
+      <div><table class="kpi-data-table" id="tblKpi1" style="table-layout:fixed;width:100%"><thead id="thead-kpi1"></thead><tbody id="tbody-kpi1"></tbody></table></div>
+      <div style="padding:8px 16px;font-size:11px;color:var(--txt3)">💡 ≥24%→25 | ≥20%→20 | ≥16%→15 | ≥12%→10 | ≥8%→5 | &lt;8%→0</div>
+    </div>
+
+    <!-- KPI 3 -->
+    <div class="kpi-section-card" style="margin-bottom:16px">
+      <div class="kpi-section-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="kpi-section-name">💰 KPI 3 — Store Profit Supermarket</div>
+          <div style="font-size:11px;color:var(--txt3);margin-top:2px">Baseline = ฿989,958.28 | Taokae Cost 50% = ฿198,000 (เริ่ม Apr) | Score เริ่มนับ Apr</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:var(--txt3)">Max 15 pts</span>
+          <div id="kpi3-score-badge" class="kpi-pts-badge">— pts</div>
+        </div>
+      </div>
+      <div><table class="kpi-data-table" id="tblKpi3" style="table-layout:fixed;width:100%"><thead id="thead-kpi3"></thead><tbody id="tbody-kpi3"></tbody></table></div>
+      <div style="padding:8px 16px;font-size:11px;color:var(--txt3)">
+        💡 Prorate%≥14.63%→9 | (Prorate-TK)%≥14.63%→12 | (Prorate-TK)%≥14.78%→15 | &lt;13.63%→6 | &lt;13.13%→3 | &lt;12.63%→0
+      </div>
+    </div>
+
+    <!-- KPI 4 -->
+    <div class="kpi-section-card" style="margin-bottom:16px">
+      <div class="kpi-section-header" style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="kpi-section-name">🗑️ KPI 4 — Bad Management (Fresh Food)</div>
+          <div style="font-size:11px;color:var(--txt3);margin-top:2px">Division: Fresh Food | BAD% = BAD Prorate ÷ FF Sales Prorate</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:var(--txt3)">Max 10 pts</span>
+          <div id="kpi4-score-badge" class="kpi-pts-badge">— pts</div>
+        </div>
+      </div>
+      <div><table class="kpi-data-table" id="tblKpi4" style="table-layout:fixed;width:100%"><thead id="thead-kpi4"></thead><tbody id="tbody-kpi4"></tbody></table></div>
+      <div style="padding:8px 16px;font-size:11px;color:var(--txt3)">💡 ≥-1%→10 | ≥-1.5%→8 | ≥-1.8%→6 | ≥-2.1%→4 | ≥-2.4%→2 | ≥-2.7%→1 | &lt;-2.7%→0</div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  ENVIRONMENT DETECT
+// ═══════════════════════════════════════════════
+var IS_GAS = (typeof google !== 'undefined' && google.script);
+
+// ── Channel targets — stored in memory (editable in UI) ──
+var channelTargets = {};  // {channel: targetAmount}
+try {
+  var saved = localStorage.getItem('oasis30_ch_targets');
+  if (saved) channelTargets = JSON.parse(saved);
+} catch(e) {}
+
+function saveChannelTargets(){
+  try { localStorage.setItem('oasis30_ch_targets', JSON.stringify(channelTargets)); } catch(e) {}
+}
+
+// ── Theme ──────────────────────────────────────────────
+function toggleTheme(){
+  var isLight = document.body.classList.toggle('light-mode');
+  var btn = document.getElementById('themeBtn');
+  if(btn) btn.textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+  try { localStorage.setItem('theme', isLight?'light':'dark'); } catch(e){}
+  // Re-render all charts with new colors
+  if(state.data) setTimeout(renderAll, 50);
+}
+
+// Apply saved theme
+(function(){
+  try {
+    if(localStorage.getItem('theme')==='light'){
+      document.body.classList.add('light-mode');
+      window.addEventListener('load',function(){
+        var btn=document.getElementById('themeBtn');
+        if(btn) btn.textContent='🌙 Dark Mode';
+      });
+    }
+  } catch(e){}
+})();
+
+// ── Update date range bar ──────────────────────────────
+function updateDataRangeBar(availableDates){
+  if(!availableDates) return;
+  var bar     = document.getElementById('dataRangeBar');
+  var fromEl  = document.getElementById('dataRangeFrom');
+  var toEl    = document.getElementById('dataRangeTo');
+  var fromInput = document.getElementById('fDateFrom');
+  var toInput   = document.getElementById('fDateTo');
+  if(!bar || !availableDates.min) return;
+
+  bar.style.display = 'flex';
+  if(fromEl) fromEl.textContent = availableDates.min;
+  if(toEl)   toEl.textContent   = availableDates.max;
+
+  // Set min/max on date inputs so user can only pick valid range
+  if(fromInput){ fromInput.min = availableDates.min; fromInput.max = availableDates.max; }
+  if(toInput)  { toInput.min   = availableDates.min; toInput.max   = availableDates.max; }
+}
+
+// Call this after each filter apply to show what's currently being shown
+function updateFilterRangeLabel(){
+  var label = document.getElementById('filterRangeLabel');
+  var text  = document.getElementById('filterRangeText');
+  if(!label||!text) return;
+  var month = document.getElementById('fMonth').value;
+  var from  = document.getElementById('fDateFrom').value;
+  var to    = document.getElementById('fDateTo').value;
+  var monthNames = {'2':'กุมภาพันธ์','3':'มีนาคม','4':'เมษายน'};
+  var parts = [];
+  if(month && month!=='all') parts.push('เดือน: '+( monthNames[month]||month ));
+  if(from) parts.push('ตั้งแต่: '+from);
+  if(to)   parts.push('ถึง: '+to);
+  // Check multiselect filters
+  ['Division','Dept','Channel'].forEach(function(key){
+    var sel = msState[key];
+    if(sel&&sel.length>0) parts.push(key+': '+sel.join(', '));
+  });
+  if(parts.length>0){
+    label.style.display='inline';
+    text.textContent = parts.join(' | ');
+  } else {
+    label.style.display='none';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  MOCK DATA
+// ═══════════════════════════════════════════════
+function _pad(n){return n<10?'0'+n:''+n;}
+
+function buildMockData(){
+  var divisions=['Fresh Food','Beverages','Snacks & Bakery','Household','Personal Care','Frozen Food','Dairy'];
+  var departments=['Produce','Meat','Seafood','Bakery','Dairy','Frozen','Beverages','Dry Goods','Health & Beauty'];
+  var itemNames=['น้ำดื่มมิเนเร่ 1.5L','ข้าวหอมมะลิ 5kg','นมโฟร์โมสต์ UHT','ไข่ไก่ Size M x10','ขนมปังซีคาเฟ่','น้ำมันปาล์ม 1L',
+    'ซอสพริกศรีราชา','ผักคะน้า 500g','หมูสามชั้น 500g','ปลาทูนึ่ง','กาแฟเนสกาแฟ 3in1','โยเกิร์ตหนองโพ','แชมพูซันซิล',
+    'ผงซักฟอกเปา','น้ำยาปรับผ้านุ่ม','สบู่เซฟการ์ด','มาม่าต้มยำกุ้ง','ข้าวโพดหวาน','สตอรอเบอร์รี่','ทุเรียนหมอนทอง',
+    'มังคุด 1kg','ลำไย 1kg','ส้มเขียวหวาน','แอปเปิ้ลฟูจิ','องุ่นแดง','เนื้อวัวสไลซ์','แซลมอนสด','ไก่ทั้งตัว','ปลาแซลมอน 300g','บลูเบอร์รี่'];
+  var items=[];
+  for(var i=0;i<itemNames.length;i++){
+    var s=Math.round(200000+Math.random()*800000);
+    var m=Math.round(s*(0.08+Math.random()*0.22));
+    var r=Math.round(s*(0.01+Math.random()*0.05));
+    var b=Math.round(s*(0.005+Math.random()*0.035));
+    var bvol=Math.round(Math.abs(b)/(15+Math.random()*35)); items.push({name:itemNames[i],division:divisions[i%divisions.length],dept:departments[i%departments.length],sales:s,margin:m,rtc:r,bad:b,bad_vol:bvol});
+  }
+  var byDate=[];
+  var base=new Date('2025-02-01');
+  for(var d=0;d<59;d++){
+    var dt=new Date(base); dt.setDate(dt.getDate()+d);
+    var key=dt.getFullYear()+'-'+_pad(dt.getMonth()+1)+'-'+_pad(dt.getDate());
+    var isWeekend=dt.getDay()===0||dt.getDay()===6;
+    var tot=Math.round(140000+Math.random()*110000+(isWeekend?65000:0));
+    var b2c=Math.round(tot*0.54); var b2b=Math.round(tot*0.29); var o2o=tot-b2c-b2b;
+    var mockBad=-(Math.round(tot*(0.01+Math.random()*0.02)));var mockRtc=-(Math.round(tot*(0.015+Math.random()*0.025)));byDate.push({date:key,sales:tot,channels:{B2C:b2c,B2B:b2b,O2O:o2o},bad:mockBad,rtc:mockRtc});
+  }
+  var totalSales=byDate.reduce(function(s,d){return s+d.sales;},0);
+  var totalMargin=Math.round(totalSales*0.162);
+  var totalRtc=items.reduce(function(s,x){return s+x.rtc;},0);
+  var totalBad=items.reduce(function(s,x){return s+x.bad;},0);
+  var chMap={B2C:0,B2B:0,O2O:0};
+  byDate.forEach(function(d){Object.keys(d.channels).forEach(function(c){chMap[c]+=(d.channels[c]||0);});});
+  var byChannel=Object.keys(chMap).map(function(c){return{channel:c,sales:chMap[c]};});
+  var divMap={};
+  items.forEach(function(it){divMap[it.division]=(divMap[it.division]||0)+it.sales;});
+  var byDivision=Object.keys(divMap).map(function(k){return{name:k,sales:divMap[k]};}).sort(function(a,b){return b.sales-a.sales;});
+  var dowNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var dowS=[0,0,0,0,0,0,0],dowC=[0,0,0,0,0,0,0];
+  byDate.forEach(function(d){var dt=new Date(d.date);var dow=dt.getDay();var idx=dow===0?6:dow-1;dowS[idx]+=d.sales;dowC[idx]++;});
+  var byDow=dowNames.map(function(n,i){return{day:n,sales:dowS[i],avg:dowC[i]>0?Math.round(dowS[i]/dowC[i]):0};});
+  var divDowData=divisions.map(function(div){return{division:div,values:dowNames.map(function(){return Math.round(40000+Math.random()*180000);})};});
+  var deptMap={};
+  items.forEach(function(it){if(!deptMap[it.dept])deptMap[it.dept]={name:it.dept,sales:0,rtc:0,bad:0};deptMap[it.dept].sales+=it.sales;deptMap[it.dept].rtc+=it.rtc;deptMap[it.dept].bad+=it.bad;});
+  var byDeptLoss=Object.values(deptMap).sort(function(a,b){return(b.rtc+b.bad)-(a.rtc+a.bad);});
+  var sorted=items.slice().sort(function(a,b){return b.sales-a.sales;});
+
+  // ── Build _rows for KPI engine ──
+  // Simulate row-level data: each date × item × channel
+  var _rows=[];
+  var channels=['B2C','B2B','O2O'];
+  var chSplit=[0.54,0.29,0.17];
+  byDate.forEach(function(d){
+    var dt=new Date(d.date); var m=dt.getMonth()+1;
+    items.forEach(function(it,idx){
+      channels.forEach(function(ch,ci){
+        var saleFrac=chSplit[ci]*(it.sales/items.length/59)*0.95;
+        var marginFrac=saleFrac*0.163;
+        var isFresh=it.division.toLowerCase().indexOf('fresh')!==-1;
+        _rows.push({
+          date:d.date, month:m, channel:ch, division:it.division, dept:it.dept,
+          sales:saleFrac, margin:marginFrac,
+          bad: isFresh ? saleFrac*0.012 : 0,
+          rtc: saleFrac*0.015
+        });
+      });
+    });
+  });
+
+  // Build availableDates for mock
+  var mockDates=byDate.map(function(d){return d.date;}).sort();
+  var mockAvailDates={min:mockDates[0]||null,max:mockDates[mockDates.length-1]||null,dates:mockDates};
+  return {
+    summary:{totalSales:totalSales,totalMargin:totalMargin,pctMargin:totalMargin/totalSales*100,avgPerDay:Math.round(totalSales/59),totalRtc:totalRtc,totalBad:totalBad,dayCount:59},
+    byDate:byDate,byChannel:byChannel,byDivision:byDivision,byDow:byDow,
+    byHour: _buildMockHourly(),  // mock: always full dataset
+    byDivDow:{days:dowNames,data:divDowData},
+    topItems:sorted.slice(0,20),topMargin:items.slice().sort(function(a,b){return b.margin-a.margin;}).slice(0,20),
+    topRtc:items.slice().sort(function(a,b){return b.rtc-a.rtc;}).slice(0,20),
+    topBad:items.slice().sort(function(a,b){return b.bad-a.bad;}).slice(0,20),
+    byDeptLoss:byDeptLoss, _rows:_rows,
+    filterOptions:{divisions:divisions,departments:departments,channels:['B2C','B2B','O2O']},
+    availableDates:mockAvailDates
+  };
+}
+
+// Mock filtered by date range — for preview mode auto-select
+function buildMockDataFiltered(fromDate, toDate){
+  var full = buildMockData();
+  if(!fromDate && !toDate) return full;
+  var from = fromDate ? new Date(fromDate) : null;
+  var to   = toDate   ? new Date(toDate)   : null;
+  if(from) from.setHours(0,0,0,0);
+  if(to)   to.setHours(23,59,59,999);
+  var filteredRows = (full._rows||[]).filter(function(r){
+    var dt = new Date(r.date); dt.setHours(12,0,0,0);
+    if(from && dt < from) return false;
+    if(to   && dt > to)   return false;
+    return true;
+  });
+  var filteredDates = (full.byDate||[]).filter(function(d){
+    var dt = new Date(d.date); dt.setHours(12,0,0,0);
+    if(from && dt < from) return false;
+    if(to   && dt > to)   return false;
+    return true;
+  });
+  // Recalculate summary from filtered rows
+  var totS=0,totM=0,totR=0,totB=0,daySet={};
+  filteredRows.forEach(function(r){totS+=r.sales||0;totM+=r.margin||0;totR+=r.rtc||0;totB+=r.bad||0;daySet[r.date]=1;});
+  var dayCount=Math.max(Object.keys(daySet).length,1);
+  return Object.assign({},full,{
+    byDate: filteredDates,
+    _rows: filteredRows,
+    summary:{totalSales:totS,totalMargin:totM,pctMargin:totS>0?totM/totS*100:0,avgPerDay:Math.round(totS/dayCount),totalRtc:totR,totalBad:totB,dayCount:dayCount}
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+var state={data:null,kpi:null,charts:{},currentItem:null,allItems:[],kpiAllRows:null,initialLoadDone:false};
+var msState={Division:[],Dept:[],Channel:[]};
+
+// ═══════════════════════════════════════════════
+//  MULTI-SELECT
+// ═══════════════════════════════════════════════
+function toggleMs(key){
+  var drop=document.getElementById('ms'+key+'Drop');
+  var btn=document.getElementById('ms'+key+'Btn');
+  var isOpen=drop.classList.contains('open');
+  document.querySelectorAll('.ms-dropdown').forEach(function(d){d.classList.remove('open');});
+  document.querySelectorAll('.ms-btn').forEach(function(b){b.classList.remove('open');});
+  if(!isOpen){drop.classList.add('open');btn.classList.add('open');}
+}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.ms-wrap')){
+    document.querySelectorAll('.ms-dropdown').forEach(function(d){d.classList.remove('open');});
+    document.querySelectorAll('.ms-btn').forEach(function(b){b.classList.remove('open');});
+  }
+});
+
+function buildMsDropdown(key,options){
+  var drop=document.getElementById('ms'+key+'Drop');
+  // ── Preserve current selection before rebuild ──
+  var prevSelected = msState[key] ? msState[key].slice() : [];
+  drop.innerHTML='';
+  var allId='ms'+key+'AllCb';
+  var allEl=document.createElement('div');
+  allEl.className='ms-option all-opt';
+  allEl.innerHTML='<input type="checkbox" id="'+allId+'"><label for="'+allId+'" style="cursor:pointer">ทั้งหมด</label>';
+  allEl.querySelector('input').addEventListener('change',function(){
+    var checked=this.checked;
+    msState[key]=[];
+    drop.querySelectorAll('input[data-val]').forEach(function(cb){cb.checked=checked;});
+    updateMsBtn(key); markFilterDirty();
+  });
+  drop.appendChild(allEl);
+  options.forEach(function(opt){
+    var el=document.createElement('div'); el.className='ms-option';
+    var cbId='ms'+key+'_'+opt.replace(/[^a-zA-Z0-9]/g,'_');
+    // Restore previous checked state
+    var wasSelected = prevSelected.length===0 || prevSelected.indexOf(opt)!==-1;
+    el.innerHTML='<input type="checkbox" id="'+cbId+'" data-val="'+opt+'"'+(wasSelected?' checked':'')+'>'+
+      '<label for="'+cbId+'" style="cursor:pointer">'+opt+'</label>';
+    el.querySelector('input').addEventListener('change',function(){
+      var all=Array.from(drop.querySelectorAll('input[data-val]'));
+      var checked=all.filter(function(cb){return cb.checked;}).map(function(cb){return cb.dataset.val;});
+      msState[key]=checked.length===options.length?[]:checked;
+      drop.querySelector('#'+allId).checked=(msState[key].length===0);
+      updateMsBtn(key); markFilterDirty();
+    });
+    drop.appendChild(el);
+  });
+  // Restore msState: filter out any options no longer in the list
+  var validPrev = prevSelected.filter(function(v){ return options.indexOf(v)!==-1; });
+  msState[key] = validPrev.length===options.length ? [] : validPrev;
+  // Sync "all" checkbox
+  drop.querySelector('#'+allId).checked = (msState[key].length===0);
+  updateMsBtn(key);
+}
+
+function updateMsBtn(key){
+  var btn=document.getElementById('ms'+key+'Btn');
+  var sel=msState[key];
+  if(!sel||sel.length===0){btn.innerHTML='ทั้งหมด';}
+  else if(sel.length===1){btn.innerHTML=sel[0];}
+  else{btn.innerHTML='เลือก <span class="ms-count">'+sel.length+'</span>';}
+}
+
+function getFilters(){
+  return{
+    month:document.getElementById('fMonth').value,
+    dateFrom:document.getElementById('fDateFrom').value,
+    dateTo:document.getElementById('fDateTo').value,
+    divisions:msState.Division,
+    departments:msState.Dept,
+    channels:msState.Channel
+  };
+}
+
+function applyFilters(){
+  var btn=document.getElementById('applyFilterBtn');
+  if(btn){ btn.style.background='var(--blue)'; btn.textContent='▶ Apply'; }
+  refreshData();
+}
+
+function onMonthChange(){
+  document.getElementById('fDateFrom').value='';
+  document.getElementById('fDateTo').value='';
+  markFilterDirty();
+}
+function onDateRangeChange(){
+  var f=document.getElementById('fDateFrom').value;
+  var t=document.getElementById('fDateTo').value;
+  if(f||t) document.getElementById('fMonth').value='all';
+  markFilterDirty();
+}
+function clearDateFilter(){
+  document.getElementById('fDateFrom').value='';
+  document.getElementById('fDateTo').value='';
+  markFilterDirty();
+}
+function markFilterDirty(){
+  var btn=document.getElementById('applyFilterBtn');
+  if(btn){ btn.style.background='var(--amber)'; btn.textContent='▶ Apply *'; }
+}
+function resetAllFilters(){
+  document.getElementById('fMonth').value='all';
+  document.getElementById('fDateFrom').value='';
+  document.getElementById('fDateTo').value='';
+  // Reset all multi-selects to all
+  ['Division','Dept','Channel'].forEach(function(key){
+    msState[key]=[];
+    var drop=document.getElementById('ms'+key+'Drop');
+    if(drop){
+      drop.querySelectorAll('input[type=checkbox]').forEach(function(cb){cb.checked=true;});
+    }
+    updateMsBtn(key);
+  });
+  markFilterDirty();
+}
+
+// Track last known options to avoid unnecessary rebuilds
+var _lastFilterOpts = {};
+function populateFilterDropdowns(opts){
+  if(!opts) return;
+  // Always rebuild on first call; afterwards only if options changed
+  var divStr  = JSON.stringify(opts.divisions||[]);
+  var deptStr = JSON.stringify(opts.departments||[]);
+  var chStr   = JSON.stringify(opts.channels||[]);
+  if(divStr  !== _lastFilterOpts.div)  { buildMsDropdown('Division', opts.divisions||[]);   _lastFilterOpts.div  = divStr;  }
+  if(deptStr !== _lastFilterOpts.dept) { buildMsDropdown('Dept',     opts.departments||[]); _lastFilterOpts.dept = deptStr; }
+  if(chStr   !== _lastFilterOpts.ch)   { buildMsDropdown('Channel',  opts.channels||[]);    _lastFilterOpts.ch   = chStr;   }
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+var pageTitles={p1:'Executive Overview',p2:'Day of Week Analysis',p3:'Product Performance',p4:'Loss Analysis — RTC & BAD',p5:'Deep Dive',p6:'KPI Scorecard'};
+function goPage(id,el){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  var pg=document.getElementById(id); if(pg) pg.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  var navBtn = document.getElementById('nav-'+id) || el;
+  if(navBtn) navBtn.classList.add('active');
+  var titleEl=document.getElementById('pageTitle'); if(titleEl) titleEl.textContent=pageTitles[id]||'';
+  if(state.data){
+    // Use 120ms delay — enough for DOM to paint, especially in sandboxed iframe
+    setTimeout(function(){
+      if(id==='p1'){ renderDailyLine(state.data.byDate); renderDivisionBar(state.data.byDivision); renderChannelDonut(state.data.byChannel); renderChannelMixBar(state.data.byChannel); }
+      if(id==='p2'){ renderDowBar(state.data.byDow); renderHeatmap(state.data.byDivDow); renderWoW(state.kpiAllRows||state.data._rows||[]); if(state.data.byHour) setTimeout(function(){renderHourlyCharts(state.data.byHour);},80); }
+      if(id==='p3'){ renderTopBars('chartTopSales',state.data.topItems,'sales','#3d8ef0'); renderTopBars('chartTopMargin',state.data.topMargin,'margin','#22c97a'); renderMomTable(state.data); }
+      if(id==='p4'){ renderTopBars('chartTopRtc',state.data.topRtc,'rtc','#f05656'); renderTopBars('chartTopBad',state.data.topBad,'bad','#f0a832'); renderDeptLoss(state.data.byDeptLoss); renderLossRatio(state.data.topItems); renderLossPage(state.data); }
+      if(id==='p6'){ renderKpiPage(null); }
+      // Force Chart.js to resize all visible charts
+      Object.keys(state.charts).forEach(function(k){
+        try{ state.charts[k].resize(); }catch(e){}
+      });
+    }, 120);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('load',function(){
+  if(!IS_GAS){
+    document.getElementById('loadingText').textContent='กำลังโหลด Preview Data...';
+    document.getElementById('mockBadge').style.display='block';
+  }
+  // Load ALL data first, then auto-set date range to latest month
+  refreshData();
+});
+
+function refreshData(){
+  var btn=document.getElementById('refreshBtn');
+  btn.classList.add('loading'); btn.disabled=true;
+  document.getElementById('loadingOverlay').style.display='flex';
+  document.getElementById('errorBanner').style.display='none';
+  // Reset cached KPI rows so they reload fresh on every Refresh
+  state.kpiAllRows = null;
+  // Clear date input constraints temporarily so new data range can be applied
+  var fi=document.getElementById('fDateFrom'); if(fi){fi.removeAttribute('min');fi.removeAttribute('max');}
+  var ti=document.getElementById('fDateTo');   if(ti){ti.removeAttribute('min');ti.removeAttribute('max');}
+  var filters=getFilters();
+
+  if(IS_GAS){
+    // Load filtered data for charts — forceRefresh busts server cache
+    google.script.run
+      .withSuccessHandler(function(d){
+        state.data=d;
+        populateFilterDropdowns(d.filterOptions);
+        // On very first load: auto-set date range to latest month's data
+        if(!state.initialLoadDone && d.availableDates && d.availableDates.dates && d.availableDates.dates.length){
+          state.initialLoadDone = true;
+          var latestDate = d.availableDates.max; // e.g. "2026-04-18"
+          var latestMonth = latestDate.slice(0,7);  // "2026-04"
+          // Find first and last dates of that month in available dates
+          var datesOfMonth = d.availableDates.dates.filter(function(dt){ return dt.slice(0,7)===latestMonth; });
+          if(datesOfMonth.length){
+            var fromDate = datesOfMonth[0];
+            var toDate   = datesOfMonth[datesOfMonth.length-1];
+            document.getElementById('fDateFrom').value = fromDate;
+            document.getElementById('fDateTo').value   = toDate;
+            document.getElementById('fMonth').value    = 'all';
+            // Now reload with this date filter applied
+            refreshData(); return;
+          }
+        }
+        renderAll();
+        document.getElementById('lastUpdate').textContent='อัปเดต: '+new Date().toLocaleTimeString('th-TH');
+        hideBusy();
+      })
+      .withFailureHandler(function(e){showError('โหลดข้อมูลไม่สำเร็จ: '+e.message);hideBusy();})
+      .getAllData(Object.assign({}, filters, {forceRefresh: true}));
+
+    // Load UNFILTERED data for KPI (always needs all months esp. Mar baseline)
+    if(!state.kpiAllRows){
+      google.script.run
+        .withSuccessHandler(function(d){ state.kpiAllRows=d._rows||[]; renderKpiPage(null); })
+        .withFailureHandler(function(){})
+        .getAllData({month:'all',divisions:[],departments:[],channels:[],forceRefresh:true});
+    } else {
+      renderKpiPage(null);
+    }
+  } else {
+    setTimeout(function(){
+      var d=buildMockData(); state.data=d;
+      populateFilterDropdowns(d.filterOptions);
+      renderAll();
+      document.getElementById('lastUpdate').textContent='⚡ Mock Data (Preview Mode)';
+      renderKpiPage(null); // uses state.data._rows directly
+      hideBusy();
+    },500);
+  }
+}
+
+function hideBusy(){document.getElementById('loadingOverlay').style.display='none';var btn=document.getElementById('refreshBtn');btn.classList.remove('loading');btn.disabled=false;}
+function showError(msg){var el=document.getElementById('errorBanner');el.textContent='⚠️ '+msg;el.style.display='block';hideBusy();}
+
+// ═══════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════
+function renderAll(){
+  var d=state.data; if(!d) return;
+  if(d.availableDates) updateDataRangeBar(d.availableDates);
+  updateFilterRangeLabel();
+  renderSummaryCards(d.summary);
+  renderDailyLine(d.byDate);
+  renderDivisionBar(d.byDivision);
+  renderChannelDonut(d.byChannel);
+  renderChannelMixBar(d.byChannel);
+  renderDowBar(d.byDow);
+  renderHeatmap(d.byDivDow);
+  renderDowInsights(d.byDow);
+  // WoW uses unfiltered rows so last week is always visible
+  renderWoW(state.kpiAllRows || d._rows || []);
+  if(d.byHour) renderHourlyCharts(d.byHour);
+  renderTopBars('chartTopSales',d.topItems,'sales','#3d8ef0');
+  renderTopBars('chartTopMargin',d.topMargin,'margin','#22c97a');
+  renderSalesVsMarginTable(d.topItems);
+  renderTopBars('chartTopRtc',d.topRtc,'rtc','#f05656');
+  renderTopBars('chartTopBad',d.topBad,'bad','#f0a832');
+  renderDeptLoss(d.byDeptLoss);
+  renderLossRatio(d.topItems);
+  renderLossPage(d);
+  state.allItems=d.topItems||[]; // all items from backend
+  renderItemList(state.allItems);
+}
+
+var COLORS=['#3d8ef0','#22c97a','#f0a832','#f05656','#9b6fef','#28c4c4','#ef6fa8','#60a5fa','#34d399','#fb923c'];
+function fmtK(n){var v=Number(n||0);return v>=1e6?'฿'+(v/1e6).toFixed(1)+'M':v>=1e3?'฿'+(v/1e3).toFixed(0)+'K':'฿'+v.toFixed(0);}
+function fmtKFull(n){
+  var v=Number(n||0);
+  if(v===0) return '฿0';
+  var short = v>=1e6?'฿'+(v/1e6).toFixed(1)+'M':v>=1e3?'฿'+(v/1e3).toFixed(0)+'K':'฿'+v.toFixed(0);
+  var full = '฿'+v.toLocaleString('th-TH',{maximumFractionDigits:0});
+  if(short===full || v<10000) return full;
+  return short+'<span style="display:block;font-size:10px;color:var(--txt3);font-weight:400">'+full+'</span>';
+}
+function pct(v){return(Number(v)||0).toFixed(1)+'%';}
+function destroyChart(id){if(state.charts[id]){state.charts[id].destroy();delete state.charts[id];}}
+function mkChart(id,cfg){destroyChart(id);var ctx=document.getElementById(id);if(!ctx)return;state.charts[id]=new Chart(ctx,cfg);}
+
+function renderSummaryCards(s){
+  if(!s)return;
+  document.getElementById('s-sales').innerHTML=fmtKFull(s.totalSales);
+  document.getElementById('s-margin').innerHTML=fmtKFull(s.totalMargin);
+  document.getElementById('s-margin-pct').textContent=pct(s.pctMargin)+' margin';
+  document.getElementById('s-avg').innerHTML=fmtKFull(s.avgPerDay);
+  document.getElementById('s-days').textContent=s.dayCount+' วันที่มีข้อมูล';
+  document.getElementById('s-rtc').innerHTML=fmtKFull(s.totalRtc);
+  document.getElementById('s-bad').innerHTML=fmtKFull(s.totalBad);
+}
+
+function renderDailyLine(byDate){
+  if(!byDate||!byDate.length)return;
+  var channels={};
+  byDate.forEach(function(d){Object.keys(d.channels||{}).forEach(function(c){channels[c]=1;});});
+  var chs=Object.keys(channels).sort();
+  var labels=byDate.map(function(d){return d.date.slice(5);});
+  // Channel lines
+  var datasets=chs.map(function(ch,i){return{
+    label:ch,
+    data:byDate.map(function(d){return(d.channels[ch]||0);}),
+    borderColor:COLORS[i%COLORS.length],backgroundColor:COLORS[i%COLORS.length]+'33',
+    fill:true,tension:.3,pointRadius:2,borderWidth:2
+  };});
+  // Total line
+  datasets.unshift({label:'รวม',
+    data:byDate.map(function(d){return d.sales;}),
+    borderColor:'#e4eaf4',backgroundColor:'transparent',
+    borderDash:[4,3],tension:.3,pointRadius:1,borderWidth:1.5
+  });
+  mkChart('chartDailyLine',{type:'line',data:{labels:labels,datasets:datasets},options:chartOpts({
+    scales:{y:{ticks:{callback:function(v){return'฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0});}}}},
+    plugins:{tooltip:{callbacks:{
+      label:function(ctx2){
+        var val=ctx2.raw||0;
+        var full='฿'+Number(val).toLocaleString('th-TH',{maximumFractionDigits:0});
+        return ' '+ctx2.dataset.label+': '+full;
+      },
+      afterBody:function(items){
+        var idx=items[0].dataIndex; var dd=byDate[idx];
+        if(!dd||!dd.sales) return [];
+        var lines=['── Channel ──'];
+        chs.forEach(function(ch){
+          var v=dd.channels[ch]||0;
+          var pct=dd.sales>0?(v/dd.sales*100).toFixed(1):0;
+          var full='฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0});
+          lines.push(ch+': '+full+' ('+pct+'%)');
+        });
+        return lines;
+      }
+    }}}
+  })});
+}
+
+function renderDivisionBar(byDiv){
+  if(!byDiv||!byDiv.length)return;
+  var top=byDiv.slice(0,10);
+  var totalSales=top.reduce(function(s,d){return s+(d.sales||0);},0);
+  mkChart('chartDivisionBar',{type:'bar',
+    data:{
+      labels:top.map(function(d){
+        var pct=totalSales>0?((d.sales/totalSales)*100).toFixed(1):'0.0';
+        var nm=d.name.length>18?d.name.slice(0,18)+'…':d.name;
+        return nm+' ('+pct+'%)';
+      }),
+      datasets:[{data:top.map(function(d){return d.sales;}),backgroundColor:COLORS,borderRadius:4,minBarLength:4}]
+    },
+    options:chartOpts({
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{
+          label:function(ctx2){
+            var item=top[ctx2.dataIndex];
+            var pct=totalSales>0?((item.sales/totalSales)*100).toFixed(1):'0.0';
+            return ' ฿'+Number(item.sales||0).toLocaleString('th-TH',{maximumFractionDigits:0})+' ('+pct+'%)';
+          },
+          title:function(items){return top[items[0].dataIndex].name.split(' (')[0];}
+        }}
+      },
+      scales:{y:{ticks:{callback:function(v){return'฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0});}}}}
+    })
+  });
+}
+
+function renderChannelDonut(byCh){
+  if(!byCh||!byCh.length)return;
+  var total=byCh.reduce(function(s,d){return s+d.sales;},0);
+
+  // ── Prorate calculation ──
+  // Use date range from filter to calculate prorate to full month
+  var fromStr=document.getElementById('fDateFrom').value;
+  var toStr=document.getElementById('fDateTo').value;
+  var prorateRatio=1;
+  var prorateDaysTotal=0, prorateDaysData=0;
+  if(fromStr && toStr){
+    var fromD=new Date(fromStr); var toD=new Date(toStr);
+    var daysInMonth=new Date(toD.getFullYear(),toD.getMonth()+1,0).getDate();
+    prorateDaysData=Math.round((toD-fromD)/(1000*60*60*24))+1;
+    prorateDaysTotal=daysInMonth;
+    if(prorateDaysData>0) prorateRatio=daysInMonth/prorateDaysData;
+  }
+  var totalProrate=Math.round(total*prorateRatio);
+
+  // Update subtitle
+  var sub=document.getElementById('channelDonutSub');
+  if(sub){
+    if(prorateRatio>1){
+      sub.textContent='% ของยอดรวม | Prorate: '+prorateDaysData+' วัน → '+prorateDaysTotal+' วัน';
+    } else {
+      sub.textContent='% ของยอดรวม';
+    }
+  }
+
+  mkChart('chartChannelDonut',{type:'doughnut',data:{
+    labels:byCh.map(function(d){var p=total>0?(d.sales/total*100).toFixed(1):0;return d.channel+' '+p+'%';}),
+    datasets:[{data:byCh.map(function(d){return d.sales;}),backgroundColor:COLORS,borderWidth:0,hoverOffset:6}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      tooltip:{backgroundColor:'#1c2639',titleColor:'#e4eaf4',bodyColor:'#8a9bb8',borderColor:'#1f2d42',borderWidth:1,
+        callbacks:{label:function(ctx2){var p=total>0?(ctx2.raw/total*100).toFixed(1):0;
+          var full='฿'+Number(ctx2.raw).toLocaleString('th-TH',{maximumFractionDigits:0});
+          var pro=Math.round(ctx2.raw*prorateRatio);
+          return' '+full+' ('+p+'%) | Prorate: ฿'+Number(pro).toLocaleString('th-TH',{maximumFractionDigits:0});
+        }}
+      }},cutout:'62%'}});
+
+  // ── Legend table with prorate + target + achievement ──
+  var leg=document.getElementById('channelDonutLegend');
+  if(!leg)return;
+
+  var tableHtml='<table style="width:100%;border-collapse:collapse;font-size:11px">'
+    +'<thead><tr style="border-bottom:1px solid var(--bd)">'
+    +'<th style="text-align:left;padding:4px 6px;color:var(--txt3);font-weight:600">Channel</th>'
+    +'<th style="text-align:right;padding:4px 6px;color:var(--txt3);font-weight:600">Actual</th>'
+    +'<th style="text-align:right;padding:4px 6px;color:var(--txt3);font-weight:600">%Share</th>'
+    +(prorateRatio>1?'<th style="text-align:right;padding:4px 6px;color:var(--amber);font-weight:600">Prorate</th>':'')
+    +'<th style="text-align:right;padding:4px 6px;color:var(--blue);font-weight:600">เป้าหมาย</th>'
+    +'<th style="text-align:right;padding:4px 6px;color:var(--green);font-weight:600">Ach%</th>'
+    +'</tr></thead><tbody>';
+
+  byCh.forEach(function(d,i){
+    var p=total>0?(d.sales/total*100).toFixed(1):0;
+    var pro=Math.round(d.sales*prorateRatio);
+    var color=COLORS[i%COLORS.length];
+    var target=channelTargets[d.channel]||0;
+    var compareVal=prorateRatio>1?pro:d.sales;
+    var ach=target>0?(compareVal/target*100).toFixed(1):null;
+    var achColor=ach>=100?'var(--green)':ach>=80?'var(--amber)':'var(--red)';
+
+    tableHtml+='<tr style="border-bottom:1px solid var(--bd)">'
+      +'<td style="padding:5px 6px"><span style="display:inline-flex;align-items:center;gap:5px">'
+      +'<span style="width:9px;height:9px;border-radius:2px;background:'+color+';display:inline-block"></span>'
+      +'<b style="color:'+color+'">'+d.channel+'</b></span></td>'
+      +'<td style="text-align:right;padding:5px 6px;color:var(--txt)">฿'+Number(d.sales).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+      +'<td style="text-align:right;padding:5px 6px;color:'+color+'"><b>'+p+'%</b></td>'
+      +(prorateRatio>1?'<td style="text-align:right;padding:5px 6px;color:var(--amber)"><b>฿'+Number(pro).toLocaleString('th-TH',{maximumFractionDigits:0})+'</b></td>':'')
+      +'<td style="text-align:right;padding:5px 2px">'
+      +'<input type="number" data-ch="'+d.channel+'" placeholder="เป้า" value="'+(target||'')+'" '
+      +'style="width:90px;background:var(--bg2);border:1px solid var(--bd2);color:var(--txt);font-size:11px;padding:2px 6px;border-radius:4px;text-align:right;font-family:var(--font)" '
+      +'onchange="channelTargets[this.dataset.ch]=parseFloat(this.value)||0;saveChannelTargets();renderChannelDonut(state.data.byChannel);">'
+      +'</td>'
+      +'<td style="text-align:right;padding:5px 6px">'
+      +(ach!==null?'<b style="color:'+achColor+'">'+ach+'%</b>':'<span style="color:var(--txt3)">—</span>')
+      +'</td>'
+      +'</tr>';
+  });
+
+  // Total row
+  var totalTarget=Object.values(channelTargets).reduce(function(s,v){return s+v;},0);
+  var totalAch=totalTarget>0?((prorateRatio>1?totalProrate:total)/totalTarget*100).toFixed(1):null;
+  var totalAchColor=totalAch>=100?'var(--green)':totalAch>=80?'var(--amber)':'var(--red)';
+  tableHtml+='<tr style="background:var(--bg2);font-weight:700">'
+    +'<td style="padding:5px 6px;color:var(--txt)">รวม</td>'
+    +'<td style="text-align:right;padding:5px 6px;color:var(--txt)">฿'+Number(total).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+    +'<td style="text-align:right;padding:5px 6px;color:var(--txt3)">100%</td>'
+    +(prorateRatio>1?'<td style="text-align:right;padding:5px 6px;color:var(--amber)">฿'+Number(totalProrate).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>':'')
+    +'<td style="text-align:right;padding:5px 6px;color:var(--blue)">'
+    +(totalTarget>0?'฿'+Number(totalTarget).toLocaleString('th-TH',{maximumFractionDigits:0}):'—')+'</td>'
+    +'<td style="text-align:right;padding:5px 6px">'
+    +(totalAch?'<b style="color:'+totalAchColor+'">'+totalAch+'%</b>':'—')+'</td>'
+    +'</tr>';
+
+  tableHtml+='</tbody></table>';
+  leg.innerHTML=tableHtml;
+}
+
+function renderChannelMixBar(byCh){
+  var bar=document.getElementById('channelMixBar');var leg=document.getElementById('channelMixLegend');
+  if(!bar||!leg||!byCh||!byCh.length)return;
+  var total=byCh.reduce(function(s,d){return s+d.sales;},0); if(!total)return;
+  bar.innerHTML='';leg.innerHTML='';
+  byCh.forEach(function(d,i){
+    var p=(d.sales/total*100).toFixed(1);var color=COLORS[i%COLORS.length];
+    var seg=document.createElement('div');
+    seg.style.cssText='width:'+p+'%;background:'+color+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff';
+    seg.title=d.channel+': '+p+'%'; if(parseFloat(p)>8) seg.textContent=p+'%';
+    bar.appendChild(seg);
+    var fullNum=Number(d.sales||0).toLocaleString('th-TH',{maximumFractionDigits:0}); leg.innerHTML+='<span style="font-size:11px;color:var(--txt2);display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:'+color+';display:inline-block"></span>'+d.channel+' <b style="color:'+color+'">'+p+'%</b> <span style="color:var(--txt3)">฿'+fullNum+'</span></span>';
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SALES BY HOUR
+// ═══════════════════════════════════════════════
+
+function renderHourlyCharts(byHour){
+  if(!byHour){
+    var wrap0=document.getElementById('hourHeatmapWrap');
+    if(wrap0) wrap0.innerHTML='<div class="empty-state"><div class="icon">📭</div>ไม่ได้รับข้อมูล byHour จาก server</div>';
+    return;
+  }
+  if(byHour.error){
+    var wrap0=document.getElementById('hourHeatmapWrap');
+    if(wrap0) wrap0.innerHTML='<div class="empty-state"><div class="icon">⚠️</div>'+byHour.error+'</div>';
+    return;
+  }
+  if(!byHour.heatmap || !byHour.heatmap.length){
+    var wrap0=document.getElementById('hourHeatmapWrap');
+    if(wrap0) wrap0.innerHTML='<div class="empty-state"><div class="icon">📭</div>ไม่มีข้อมูล — heatmap ว่างเปล่า (avgByHour length: '+(byHour.avgByHour?byHour.avgByHour.length:0)+')</div>';
+    return;
+  }
+  // Show data date range in subtitles
+  if(byHour.dateRange){
+    var s1 = document.getElementById('hourChartSub');
+    var s2 = document.getElementById('hourHeatmapSub');
+    var rangeNote = ' | ข้อมูล: '+byHour.dateRange;
+    if(s1) s1.textContent = 'Average Sales per Hour (6:00 – 23:00)'+rangeNote;
+    if(s2) s2.textContent = 'ยอดขายเฉลี่ยต่อชั่วโมง แยกตามวัน — เข้มกว่า = ขายดีกว่า'+rangeNote;
+  }
+
+  var hours   = byHour.hours;      // ["6:00","7:00",...]
+  var heatmap = byHour.heatmap;    // [{dow, values:[...]}]
+  var avgByHour = byHour.avgByHour; // [{hour, avg}]
+
+  // ── Line chart: avg by hour ──
+  var maxAvg = Math.max.apply(null, avgByHour.map(function(h){return h.avg;})) || 1;
+  mkChart('chartHourLine',{
+    type:'line',
+    data:{
+      labels: avgByHour.map(function(h){return h.hour;}),
+      datasets:[{
+        label:'ยอดขายเฉลี่ย/ชั่วโมง',
+        data: avgByHour.map(function(h){return h.avg;}),
+        borderColor:'#3d8ef0',
+        backgroundColor:'#3d8ef022',
+        fill:true, tension:.4, pointRadius:4, borderWidth:2,
+        pointBackgroundColor: avgByHour.map(function(h){
+          return h.avg === maxAvg ? '#f0a832' : '#3d8ef0';
+        })
+      }]
+    },
+    options: chartOpts({
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:function(ctx2){
+          var item = avgByHour[ctx2.dataIndex];
+          return ' ฿'+Number(item.avg).toLocaleString('th-TH',{maximumFractionDigits:0})
+            +' (รวม ฿'+Number(item.total).toLocaleString('th-TH',{maximumFractionDigits:0})+')';
+        }}}
+      },
+      scales:{y:{ticks:{callback:function(v){
+        return '฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0});
+      }}}}
+    })
+  });
+
+  // ── Heatmap: Hour × DoW ──
+  var wrap = document.getElementById('hourHeatmapWrap');
+  if(!wrap) return;
+
+  // Find global max for color scaling
+  var allVals = [];
+  heatmap.forEach(function(row){ allVals = allVals.concat(row.values); });
+  var maxVal = Math.max.apply(null, allVals) || 1;
+  var topHour = hours[allVals.indexOf(maxVal) % hours.length];
+
+  var html = '<table class="heatmap-table" style="width:100%;border-collapse:separate;border-spacing:2px">';
+  // Header row: hour labels
+  html += '<thead><tr><th style="min-width:40px;font-size:10px;color:var(--txt3);text-align:left;padding:2px 4px">วัน \ ชั่วโมง</th>';
+  hours.forEach(function(h){
+    html += '<th style="font-size:9px;color:var(--txt3);text-align:center;padding:2px 2px;min-width:36px">'+h+'</th>';
+  });
+  html += '</tr></thead><tbody>';
+
+  heatmap.forEach(function(row){
+    html += '<tr><td style="font-size:11px;color:var(--txt2);font-weight:600;padding:2px 6px;white-space:nowrap">'+row.dow+'</td>';
+    row.values.forEach(function(v, hi){
+      var ratio = v / maxVal;
+      var alpha = ratio.toFixed(2);
+      var bg = v === 0 ? 'var(--bg3)' : 'rgba(61,142,240,'+alpha+')';
+      var txtColor = ratio > 0.5 ? '#e4eaf4' : (ratio > 0.2 ? '#8a9bb8' : 'var(--txt3)');
+      var disp = v === 0 ? '' : (v >= 10000 ? Math.round(v/1000)+'K' : Math.round(v/1000*10)/10+'K');
+      var isMax = (v === maxVal);
+      var cellStyle = 'width:36px;height:28px;border-radius:4px;text-align:center;line-height:28px;font-size:9px;font-weight:'+(isMax?'700':'500')+';background:'+bg+';color:'+txtColor+(isMax?';box-shadow:0 0 0 1.5px #f0a832':'')+';cursor:default';
+      html += '<td style="'+cellStyle+'" title="'+hours[hi]+' '+row.dow+': ฿'+Number(v).toLocaleString('th-TH',{maximumFractionDigits:0})+'">'+disp+'</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+
+  // Peak hour summary
+  var peakIdx = 0; var peakVal = 0;
+  avgByHour.forEach(function(h,i){ if(h.avg>peakVal){peakVal=h.avg;peakIdx=i;} });
+  var peakHr = avgByHour[peakIdx] || {hour:'—',avg:0};
+
+  html += '<div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap">'
+    +'<span style="font-size:12px;color:var(--txt2)">🏆 ชั่วโมงขายดีที่สุด: <b style="color:var(--amber)">'+peakHr.hour+'</b>'
+    +' — เฉลี่ย ฿'+Number(peakHr.avg).toLocaleString('th-TH',{maximumFractionDigits:0})+'/ชั่วโมง</span>'
+    +'</div>';
+
+  wrap.innerHTML = html;
+}
+
+function renderDowBar(byDow){
+  if(!byDow||!byDow.length)return;
+  var max=Math.max.apply(null,byDow.map(function(d){return d.avg;}));
+  mkChart('chartDowBar',{type:'bar',data:{labels:byDow.map(function(d){return d.day;}),datasets:[{data:byDow.map(function(d){return d.avg/1000;}),backgroundColor:byDow.map(function(d){return d.avg===max?'#3d8ef0':'#1c2639';}),borderRadius:5}]},options:chartOpts({plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return'฿'+v+'K';}}}}})});
+}
+
+function renderDowInsights(byDow){
+  if(!byDow||!byDow.length)return;
+  var sorted=byDow.slice().sort(function(a,b){return b.avg-a.avg;});
+  var peak=sorted[0],low=sorted[sorted.length-1];
+  document.getElementById('ins-peak-day').textContent=peak.day;
+  document.getElementById('ins-peak-val').textContent=fmtK(peak.avg)+'/วัน';
+  document.getElementById('ins-low-day').textContent=low.day;
+  document.getElementById('ins-low-val').textContent=fmtK(low.avg)+'/วัน';
+  document.getElementById('ins-peak-range').textContent=sorted.slice(0,2).map(function(d){return d.day;}).join(' & ');
+}
+
+function renderHeatmap(divDow){
+  var wrap=document.getElementById('heatmapWrap');
+  if(!divDow||!divDow.data||!divDow.data.length){wrap.innerHTML='<div class="empty-state"><div class="icon">📭</div>ไม่มีข้อมูล</div>';return;}
+  var days=divDow.days,data=divDow.data;
+  var allVals=[];data.forEach(function(row){allVals=allVals.concat(row.values);});
+  var maxVal=Math.max.apply(null,allVals)||1;
+  var html='<table class="heatmap-table"><thead><tr><th></th>';
+  days.forEach(function(d){html+='<th>'+d+'</th>';});
+  html+='</tr></thead><tbody>';
+  data.forEach(function(row){
+    var label=row.division.length>30?row.division.slice(0,30)+'…':row.division;
+    html+='<tr><td class="row-label">'+label+'</td>';
+    row.values.forEach(function(v){
+      var ratio=v/maxVal;
+      var bg='rgba(61,142,240,'+ratio.toFixed(2)+')';
+      var txtColor=ratio>0.5?'#e4eaf4':'#4d607c';
+      var disp=v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v.toFixed(0);
+      html+='<td class="hm-cell" style="background:'+bg+';color:'+txtColor+'">'+disp+'</td>';
+    });
+    html+='</tr>';
+  });
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+}
+
+function renderTopBars(canvasId,items,field,color){
+  var ctx=document.getElementById(canvasId);if(!ctx)return;
+  // Keep items with non-zero field value (positive or negative)
+  var validItems = (items||[]).filter(function(d){ return (d[field]||0) !== 0; });
+  if(!validItems.length){
+    ctx.style.display='none';
+    var msg=ctx.parentNode.querySelector('.no-data-msg');
+    if(!msg){msg=document.createElement('div');msg.className='no-data-msg empty-state';msg.style.cssText='padding:30px 0';ctx.parentNode.appendChild(msg);}
+    msg.innerHTML='<div class="icon">📭</div><div>ไม่มีข้อมูล ('+field+')</div>';return;
+  }
+  ctx.style.display='';var old2=ctx.parentNode.querySelector('.no-data-msg');if(old2)old2.remove();
+
+  // For sales/margin (positive): sort desc. For rtc/bad (negative): sort asc (most negative first)
+  var isLoss = (field==='rtc'||field==='bad');
+  var top = validItems.slice().sort(function(a,b){
+    return isLoss ? (a[field]||0)-(b[field]||0) : (b[field]||0)-(a[field]||0);
+  }).slice(0,20);
+
+  // Display absolute value on chart, show actual value in tooltip
+  mkChart(canvasId,{type:'bar',
+    data:{
+      labels:top.map(function(d){var n=d.name||'';return n.length>40?n.slice(0,40)+'…':n;}),
+      datasets:[{
+        data:top.map(function(d){return Math.abs(d[field]||0)/1000;}),
+        backgroundColor:color+'bb',borderColor:color,borderWidth:1,borderRadius:3
+      }]
+    },
+    options:chartOpts({
+      indexAxis:'y',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx2){
+        var rawVal = top[ctx2.dataIndex][field]||0;
+        return ' ฿'+rawVal.toLocaleString('th-TH',{maximumFractionDigits:0});
+      }}}},
+      scales:{x:{ticks:{callback:function(v){return'฿'+v+'K';}}}}
+    })
+  });
+}
+
+function renderMomTable(d){
+  var tbody = document.getElementById('tbody-mom');
+  var sub   = document.getElementById('momTableSub');
+  if(!tbody || !d) return;
+
+  // Get current date filter
+  var fromStr = document.getElementById('fDateFrom').value;
+  var toStr   = document.getElementById('fDateTo').value;
+  if(!fromStr || !toStr){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px">เลือกช่วงวันที่ก่อนดู MoM</td></tr>'; return; }
+
+  var toD = new Date(toStr);
+  var curMonth = toD.getMonth()+1;
+  var curYear  = toD.getFullYear();
+  var daysInCurMonth = new Date(curYear, curMonth, 0).getDate();
+
+  var fromD = new Date(fromStr);
+  var dataDays = Math.round((toD - fromD)/(1000*60*60*24)) + 1;
+  var prorateRatio = dataDays > 0 ? daysInCurMonth / dataDays : 1;
+
+  // Previous month
+  var prevMonth = curMonth === 1 ? 12 : curMonth - 1;
+  var prevYear  = curMonth === 1 ? curYear - 1 : curYear;
+  var daysInPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
+
+  if(sub) sub.textContent = 'เดือนนี้ ('+curMonth+'/'+curYear+'): Actual '+dataDays+' วัน → Prorate '+daysInCurMonth+' วัน | เทียบ เดือนก่อน ('+(prevMonth)+'/'+prevYear+')';
+
+  // Aggregate items by month from _rows
+  var rows = state.kpiAllRows || (d._rows) || [];
+  var curItems={}, prevItems={};
+
+  rows.forEach(function(r){
+    if(!r.date) return;
+    var dt = new Date(r.date); if(isNaN(dt)) return;
+    var m=dt.getMonth()+1, y=dt.getFullYear();
+    var key=r.sales>0?(r.division||'')+'|||'+(r.date):''; // group by item name via topItems
+  });
+
+  // Better: use d.topItems for current month, and allMonths from _rows for prev
+  // Group _rows by item × month
+  var itemMonthSales = {}; // {itemName: {curMonth: total, prevMonth: total}}
+  rows.forEach(function(r){
+    if(!r.date||!r.sales) return;
+    var dt=new Date(r.date); if(isNaN(dt)) return;
+    var m=dt.getMonth()+1, y=dt.getFullYear();
+    // We need item name — _rows doesn't have item name directly
+    // Use topItems for current, cross-ref by matching
+  });
+
+  // Simpler approach: use byDate to get total per month, use topItems for item-level
+  // For item-level MoM we need _rows to have item name
+  // Check if _rows has item info
+  var hasItem = rows.length > 0 && rows[0] && (rows[0].item !== undefined);
+
+  if(!hasItem){
+    // _rows doesn't have item — show division-level MoM instead
+    var divMonth = {};
+    rows.forEach(function(r){
+      if(!r.date||!r.sales) return;
+      var dt=new Date(r.date); if(isNaN(dt)) return;
+      var m=dt.getMonth()+1, y=dt.getFullYear();
+      var div=r.division||'Unknown';
+      if(!divMonth[div]) divMonth[div]={cur:0,prev:0};
+      if(m===curMonth&&y===curYear)  divMonth[div].cur  += (r.sales||0);
+      if(m===prevMonth&&y===prevYear) divMonth[div].prev += (r.sales||0);
+    });
+
+    var rows2 = Object.keys(divMonth).map(function(div){
+      var v=divMonth[div];
+      var pro=Math.round(v.cur * prorateRatio);
+      var chg=v.prev>0?((pro-v.prev)/v.prev*100):null;
+      return{name:div,division:div,prev:v.prev,cur:v.cur,pro:pro,chg:chg};
+    }).filter(function(r){return r.chg!==null && r.chg<0;})
+      .sort(function(a,b){return a.chg-b.chg});
+
+    tbody.innerHTML='';
+    if(!rows2.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px">ไม่มี Division ที่ยอดลดลง 🎉</td></tr>';return;}
+
+    rows2.forEach(function(it,i){
+      var chgColor=it.chg<-10?'var(--red)':it.chg<0?'var(--amber)':'var(--green)';
+      tbody.innerHTML+='<tr>'
+        +'<td>'+(i+1)+'</td>'
+        +'<td><b>'+it.name+'</b></td>'
+        +'<td>'+it.division+'</td>'
+        +'<td class="num-cell">฿'+Number(it.prev).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+        +'<td class="num-cell">฿'+Number(it.cur).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+        +'<td class="num-cell"><b>฿'+Number(it.pro).toLocaleString('th-TH',{maximumFractionDigits:0})+'</b></td>'
+        +'<td class="num-cell"><b style="color:'+chgColor+'">'+it.chg.toFixed(1)+'%</b></td>'
+        +'</tr>';
+    });
+    return;
+  }
+
+  // If _rows has item field — group by item
+  var itemM={};
+  rows.forEach(function(r){
+    if(!r.date||!r.sales) return;
+    var dt=new Date(r.date); if(isNaN(dt)) return;
+    var m=dt.getMonth()+1, y=dt.getFullYear();
+    var key=(r.item||'Unknown')+'|||'+(r.division||'');
+    if(!itemM[key]) itemM[key]={name:r.item||'Unknown',division:r.division||'',cur:0,prev:0};
+    if(m===curMonth&&y===curYear)   itemM[key].cur  += r.sales;
+    if(m===prevMonth&&y===prevYear) itemM[key].prev += r.sales;
+  });
+
+  var results=Object.values(itemM).map(function(it){
+    var pro=Math.round(it.cur*prorateRatio);
+    var chg=it.prev>0?((pro-it.prev)/it.prev*100):null;
+    return Object.assign({},it,{pro:pro,chg:chg});
+  }).filter(function(r){return r.chg!==null&&r.chg<0;})
+    .sort(function(a,b){return a.chg-b.chg}).slice(0,30);
+
+  tbody.innerHTML='';
+  if(!results.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--txt3);padding:20px">ไม่มี Item ที่ยอดลดลง 🎉</td></tr>';return;}
+  results.forEach(function(it,i){
+    var chgColor=it.chg<-10?'var(--red)':it.chg<0?'var(--amber)':'var(--green)';
+    tbody.innerHTML+='<tr>'
+      +'<td>'+(i+1)+'</td>'
+      +'<td>'+it.name+'</td>'
+      +'<td>'+it.division+'</td>'
+      +'<td class="num-cell">฿'+Number(it.prev).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+      +'<td class="num-cell">฿'+Number(it.cur).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'
+      +'<td class="num-cell"><b>฿'+Number(it.pro).toLocaleString('th-TH',{maximumFractionDigits:0})+'</b></td>'
+      +'<td class="num-cell"><b style="color:'+chgColor+'">'+it.chg.toFixed(1)+'%</b></td>'
+      +'</tr>';
+  });
+}
+
+function renderSalesVsMarginTable(items){
+  if(!items||!items.length)return;
+  var tbody=document.querySelector('#tblSalesVsMargin tbody');tbody.innerHTML='';
+  items.slice(0,20).forEach(function(it,i){
+    var mp=it.sales>0?it.margin/it.sales*100:0;
+    var badge=mp>=20?'<span class="badge badge-green">ดี</span>':mp>=10?'<span class="badge badge-amber">กลาง</span>':'<span class="badge badge-red">ต่ำ</span>';
+    var salesFull=Number(it.sales||0).toLocaleString('th-TH',{maximumFractionDigits:0});
+    var marginFull=Number(it.margin||0).toLocaleString('th-TH',{maximumFractionDigits:0});
+    tbody.innerHTML+='<tr><td>'+(i+1)+'</td><td>'+it.name+'</td><td>'+it.division+'</td><td class="num-cell">฿'+salesFull+'</td><td class="num-cell">฿'+marginFull+'</td><td class="num-cell">'+pct(mp)+'</td><td>'+badge+'</td></tr>';
+  });
+}
+
+function renderLossPage(d){
+  if(!d) return;
+  // Summary cards
+  var totalSales = d.summary ? d.summary.totalSales : 0;
+  var totalBad   = d.summary ? Math.abs(d.summary.totalBad||0) : 0;
+  var totalRtc   = d.summary ? Math.abs(d.summary.totalRtc||0) : 0;
+  var badPct     = totalSales>0 ? (totalBad/totalSales*100).toFixed(2) : '0.00';
+  var rtcPct     = totalSales>0 ? (totalRtc/totalSales*100).toFixed(2) : '0.00';
+
+  // BAD Vol: sum from topItems
+  var totalBadVol = 0;
+  (d.topItems||[]).forEach(function(it){ totalBadVol += Math.abs(it.bad_vol||0); });
+
+  var p4Bad    = document.getElementById('p4-bad');
+  var p4Rtc    = document.getElementById('p4-rtc');
+  var p4Sales  = document.getElementById('p4-sales');
+  var p4BadVol = document.getElementById('p4-badvol');
+  if(p4Bad)    p4Bad.innerHTML    = fmtKFull(totalBad);
+  if(p4Rtc)    p4Rtc.innerHTML    = fmtKFull(totalRtc);
+  if(p4Sales)  p4Sales.innerHTML  = fmtKFull(totalSales);
+  if(p4BadVol) p4BadVol.textContent = Math.round(totalBadVol).toLocaleString('th-TH');
+  var p4BadPct = document.getElementById('p4-bad-pct');
+  var p4RtcPct = document.getElementById('p4-rtc-pct');
+  if(p4BadPct) p4BadPct.textContent = badPct+'% of sales';
+  if(p4RtcPct) p4RtcPct.textContent = rtcPct+'% of sales';
+
+  // Daily %BAD %RTC line chart
+  if(d.byDate && d.byDate.length){
+    var dLabels = d.byDate.map(function(dt){return dt.date.slice(5);});
+    var dBadPct = d.byDate.map(function(dt){
+      return dt.sales>0 ? Math.abs(dt.bad||0)/dt.sales*100 : 0;
+    });
+    var dRtcPct = d.byDate.map(function(dt){
+      return dt.sales>0 ? Math.abs(dt.rtc||0)/dt.sales*100 : 0;
+    });
+    mkChart('chartLossPct',{type:'line',
+      data:{labels:dLabels,datasets:[
+        {label:'%BAD',data:dBadPct.map(function(v){return v.toFixed(3);}),
+         borderColor:'#f05656',backgroundColor:'#f0565622',fill:true,tension:.3,pointRadius:2,borderWidth:2},
+        {label:'%RTC',data:dRtcPct.map(function(v){return v.toFixed(3);}),
+         borderColor:'#f0a832',backgroundColor:'#f0a83222',fill:true,tension:.3,pointRadius:2,borderWidth:2}
+      ]},
+      options:chartOpts({
+        plugins:{
+          tooltip:{callbacks:{label:function(ctx2){
+            var val=parseFloat(ctx2.raw);
+            var dayD=d.byDate[ctx2.dataIndex];
+            var abs=dayD?Math.abs(ctx2.dataset.label==='%BAD'?(dayD.bad||0):(dayD.rtc||0)):0;
+            return ' '+ctx2.dataset.label+': '+val.toFixed(2)+'% (฿'+Math.round(abs).toLocaleString('th-TH')+')';
+          }}}
+        },
+        scales:{y:{ticks:{callback:function(v){return v+'%';}}}}
+      })
+    });
+  }
+
+  // Loss table
+  var tbody = document.getElementById('tbody-loss');
+  if(!tbody || !d.topItems) return;
+  tbody.innerHTML='';
+  var items = d.topItems.slice().sort(function(a,b){
+    return Math.abs(b.bad||0)-Math.abs(a.bad||0);
+  }).slice(0,40);
+  items.forEach(function(it,i){
+    if(!it.bad && !it.rtc) return;
+    var s = it.sales||0;
+    var bAbs = Math.abs(it.bad||0);
+    var rAbs = Math.abs(it.rtc||0);
+    var bPct = s>0?(bAbs/s*100).toFixed(2):'—';
+    var rPct = s>0?(rAbs/s*100).toFixed(2):'—';
+    var bVol = Math.abs(it.bad_vol||0);
+    var bBadge = bPct!=='—'&&parseFloat(bPct)>2?'badge-red':bPct!=='—'&&parseFloat(bPct)>1?'badge-amber':'badge-green';
+    var rBadge = rPct!=='—'&&parseFloat(rPct)>3?'badge-red':rPct!=='—'&&parseFloat(rPct)>1.5?'badge-amber':'badge-green';
+    tbody.innerHTML+='<tr>'+
+      '<td>'+(i+1)+'</td>'+
+      '<td>'+it.name+'</td>'+
+      '<td>'+it.division+'</td>'+
+      '<td class="num-cell">'+Number(s).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'+
+      '<td class="num-cell" style="color:var(--red)">'+Number(bAbs).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'+
+      '<td class="num-cell"><span class="badge '+bBadge+'">'+bPct+'%</span></td>'+
+      '<td class="num-cell">'+Number(bVol).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'+
+      '<td class="num-cell" style="color:var(--amber)">'+Number(rAbs).toLocaleString('th-TH',{maximumFractionDigits:0})+'</td>'+
+      '<td class="num-cell"><span class="badge '+rBadge+'">'+rPct+'%</span></td>'+
+      '</tr>';
+  });
+}
+
+function renderDeptLoss(byDept){
+  if(!byDept||!byDept.length)return;
+  // Sort by total loss (absolute), filter out zero-loss depts
+  var valid=byDept.filter(function(d){return Math.abs(d.rtc||0)+Math.abs(d.bad||0)>0;});
+  var top=valid.slice().sort(function(a,b){return(Math.abs(b.rtc||0)+Math.abs(b.bad||0))-(Math.abs(a.rtc||0)+Math.abs(a.bad||0));}).slice(0,12);
+  if(!top.length) return;
+  mkChart('chartDeptLoss',{type:'bar',data:{labels:top.map(function(d){var n=d.name;return n.length>18?n.slice(0,18)+'…':n;}),datasets:[{label:'RTC',data:top.map(function(d){return Math.abs(d.rtc||0)/1000;}),backgroundColor:'#f0a83288',borderRadius:3},{label:'BAD',data:top.map(function(d){return Math.abs(d.bad||0)/1000;}),backgroundColor:'#f0565688',borderRadius:3}]},options:chartOpts({scales:{y:{stacked:true,ticks:{callback:function(v){return'฿'+v+'K';}}},x:{stacked:true}},plugins:{legend:{labels:{color:'#8a9bb8',font:{size:11}}}}})});
+}
+
+function renderLossRatio(items){
+  if(!items||!items.length)return;
+  var withRatio=items.filter(function(it){return it.sales>0&&((it.rtc||0)!==0||(it.bad||0)!==0);}).map(function(it){
+    return{name:it.name,rtcRatio:Math.abs(it.rtc||0)/it.sales*100,badRatio:Math.abs(it.bad||0)/it.sales*100};
+  }).sort(function(a,b){return(b.rtcRatio+b.badRatio)-(a.rtcRatio+a.badRatio);}).slice(0,15);
+  if(!withRatio.length) return;
+  mkChart('chartLossRatio',{type:'bar',data:{labels:withRatio.map(function(d){var n=d.name;return n.length>18?n.slice(0,18)+'…':n;}),datasets:[{label:'%RTC',data:withRatio.map(function(d){return d.rtcRatio.toFixed(2);}),backgroundColor:'#f0a83288',borderRadius:3},{label:'%BAD',data:withRatio.map(function(d){return d.badRatio.toFixed(2);}),backgroundColor:'#f0565688',borderRadius:3}]},options:chartOpts({indexAxis:'y',scales:{x:{stacked:true,ticks:{callback:function(v){return v+'%';}}},y:{stacked:true}},plugins:{legend:{labels:{color:'#8a9bb8',font:{size:11}}}}})});
+}
+
+function renderItemList(items){
+  var wrap=document.getElementById('itemListWrap');wrap.innerHTML='';
+  items.forEach(function(it){
+    var div=document.createElement('div');
+    div.style.cssText='padding:7px 10px;cursor:pointer;border-radius:6px;font-size:12px;color:var(--txt2);display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--bd)';
+    div.innerHTML='<span style="color:var(--txt)">'+it.name+'</span><span style="font-size:10px;color:var(--txt3)">'+fmtK(it.sales)+'</span>';
+    div.onclick=function(){selectItem(it.name);};
+    wrap.appendChild(div);
+  });
+}
+
+function filterItemList(){
+  var q=document.getElementById('itemSearch').value.toLowerCase();
+  renderItemList(state.allItems.filter(function(it){return it.name.toLowerCase().includes(q);}));
+}
+
+function selectItem(itemName){
+  state.currentItem=itemName;
+  document.getElementById('drillEmpty').style.display='none';
+  document.getElementById('drillSummary').style.display='block';
+  document.getElementById('dd-title').textContent='📈 แนวโน้มรายวัน — '+itemName;
+
+  function renderDrill(d){
+    if(!d||!d.drillDown)return;
+    var dd=d.drillDown;
+    var s=dd.summary;
+
+    // KPI cards with full numbers + weekly avg + %
+    var totalSales=s.totalSales||0, totalDays=s.dayCount||1;
+    var wkAvg = totalDays>0 ? (totalSales/totalDays*7) : 0;
+    document.getElementById('dd-sales').innerHTML=fmtKFull(totalSales);
+
+    var salesWkEl=document.getElementById('dd-sales-wk');
+    if(salesWkEl) salesWkEl.textContent='เฉลี่ย/สัปดาห์: ฿'+Math.round(wkAvg).toLocaleString('th-TH');
+
+    var marginPct=totalSales>0?(s.totalMargin/totalSales*100):0;
+    document.getElementById('dd-margin').innerHTML=fmtKFull(s.totalMargin);
+    var mpEl=document.getElementById('dd-margin-pct'); if(mpEl) mpEl.textContent=marginPct.toFixed(2)+'% of sales';
+
+    var rtcPct=totalSales>0?(Math.abs(s.totalRtc)/totalSales*100):0;
+    document.getElementById('dd-rtc').innerHTML=fmtKFull(s.totalRtc);
+    var rpEl=document.getElementById('dd-rtc-pct'); if(rpEl) rpEl.textContent=rtcPct.toFixed(2)+'% of sales';
+
+    var badPct=totalSales>0?(Math.abs(s.totalBad)/totalSales*100):0;
+    document.getElementById('dd-bad').innerHTML=fmtKFull(s.totalBad);
+    var bpEl=document.getElementById('dd-bad-pct'); if(bpEl) bpEl.textContent=badPct.toFixed(2)+'% of sales';
+
+    // Line chart — daily sales
+    var labels=dd.byDate.map(function(d){return d.date.slice(5);});
+    mkChart('chartDrillLine',{type:'line',data:{labels:labels,datasets:[{label:'Sales',data:dd.byDate.map(function(d){return d.sales/1000;}),borderColor:'#3d8ef0',fill:true,backgroundColor:'#3d8ef022',tension:.3,pointRadius:2,borderWidth:2}]},options:chartOpts({plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return'฿'+v+'K';}}}}})});
+
+    // Channel donut
+    if(dd.byChannel&&dd.byChannel.length){
+      var totalCh=dd.byChannel.reduce(function(s,d){return s+d.sales;},0);
+      mkChart('chartDrillDonut',{type:'doughnut',data:{
+        labels:dd.byChannel.map(function(d){var p=totalCh>0?(d.sales/totalCh*100).toFixed(1):0;return d.channel+' '+p+'%';}),
+        datasets:[{data:dd.byChannel.map(function(d){return d.sales;}),backgroundColor:COLORS,borderWidth:0}]
+      },options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:function(ctx3){var p=totalCh>0?(ctx3.raw/totalCh*100).toFixed(1):0;var full='฿'+Number(ctx3.raw).toLocaleString('th-TH',{maximumFractionDigits:0});return' '+full+' ('+p+'%)';}}}
+        },cutout:'60%'}});
+      // Build inline legend with full numbers
+      var dleg=document.getElementById('drillDonutLegend');
+      if(dleg){
+        dleg.innerHTML='';
+        dd.byChannel.forEach(function(ch,i){
+          var p=totalCh>0?(ch.sales/totalCh*100).toFixed(1):0;
+          var full='฿'+Number(ch.sales||0).toLocaleString('th-TH',{maximumFractionDigits:0});
+          var col=COLORS[i%COLORS.length];
+          var row=document.createElement('div');
+          row.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:3px 6px;border-radius:4px;background:var(--bg2)';
+          row.innerHTML='<span style="display:flex;align-items:center;gap:5px"><span style="width:9px;height:9px;border-radius:2px;background:'+col+';display:inline-block;flex-shrink:0"></span>'
+            +'<span style="font-size:12px;font-weight:600;color:'+col+'">'+ch.channel+'</span></span>'
+            +'<span style="font-size:12px;color:var(--txt)">'+full+'</span>'
+            +'<span style="font-size:11px;font-weight:700;color:'+col+'">'+p+'%</span>';
+          dleg.appendChild(row);
+        });
+      }
+    }
+
+    // RTC vs BAD vs Sales — bar chart per day
+    var lossData = dd.byDateLoss || dd.byDate;
+    if(lossData&&lossData.length){
+      var lLabels=lossData.map(function(d){return d.date.slice(5);});
+      var salesData=lossData.map(function(d){return (d.sales||0)/1000;});
+      var rtcData=lossData.map(function(d){return Math.abs(d.rtc||0)/1000;});
+      var badData=lossData.map(function(d){return Math.abs(d.bad||0)/1000;});
+      mkChart('chartDrillLoss',{
+        type:'bar',
+        data:{labels:lLabels,datasets:[
+          {label:'Sales (K)',data:salesData,backgroundColor:'#3d8ef055',borderColor:'#3d8ef0',borderWidth:1,borderRadius:2},
+          {label:'RTC (K)',data:rtcData,backgroundColor:'#f0a83288',borderColor:'#f0a832',borderWidth:1,borderRadius:2},
+          {label:'BAD (K)',data:badData,backgroundColor:'#f0565688',borderColor:'#f05656',borderWidth:1,borderRadius:2}
+        ]},
+        options:chartOpts({
+          plugins:{
+            legend:{labels:{color:'var(--txt2)',font:{size:10}}},
+            tooltip:{callbacks:{label:function(ctx2){
+              var item=lossData[ctx2.dataIndex];
+              if(ctx2.dataset.label.indexOf('Sales')>=0) return ' Sales: ฿'+Number(item.sales||0).toLocaleString('th-TH',{maximumFractionDigits:0});
+              if(ctx2.dataset.label.indexOf('RTC')>=0){
+                var p=item.sales>0?(Math.abs(item.rtc||0)/item.sales*100).toFixed(2):0;
+                return ' RTC: ฿'+Number(Math.abs(item.rtc||0)).toLocaleString('th-TH',{maximumFractionDigits:0})+' ('+p+'%)';
+              }
+              var p2=item.sales>0?(Math.abs(item.bad||0)/item.sales*100).toFixed(2):0;
+              return ' BAD: ฿'+Number(Math.abs(item.bad||0)).toLocaleString('th-TH',{maximumFractionDigits:0})+' ('+p2+'%)';
+            }}}
+          },
+          scales:{y:{ticks:{callback:function(v){return'฿'+v+'K';}}}}
+        })
+      });
+    }
+  }
+
+  if(IS_GAS){
+    google.script.run
+      .withSuccessHandler(function(resp){ renderDrill({drillDown:resp.drillDown}); })
+      .withFailureHandler(function(e){showError(e.message);})
+      .getAllData(Object.assign(getFilters(),{drillItem:itemName}));
+  } else {
+    var it=state.allItems.find(function(x){return x.name===itemName;})||{sales:100000,margin:15000,rtc:2000,bad:1000};
+    var mockDrill={drillDown:{
+      summary:{totalSales:it.sales,totalMargin:it.margin,totalRtc:it.rtc,totalBad:it.bad},
+      byDate:(function(){var arr=[];for(var i=0;i<30;i++){var dt=new Date('2025-03-01');dt.setDate(dt.getDate()+i);arr.push({date:dt.getFullYear()+'-'+_pad(dt.getMonth()+1)+'-'+_pad(dt.getDate()),sales:Math.round(it.sales/30*(0.5+Math.random()*1))});}return arr;})(),
+      byChannel:[{channel:'B2C',sales:Math.round(it.sales*0.58)},{channel:'B2B',sales:Math.round(it.sales*0.27)},{channel:'O2O',sales:Math.round(it.sales*0.15)}]
+    }};
+    renderDrill(mockDrill);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  KPI ENGINE
+// ═══════════════════════════════════════════════
+
+// Days in month helper
+function daysInMonth(year, month){ return new Date(year, month, 0).getDate(); }
+
+// Score for KPI1 based on diff% — only Apr+ counts
+function scoreKpi1(diff){
+  if(diff>=24) return 25;
+  if(diff>=20) return 20;
+  if(diff>=16) return 15;
+  if(diff>=12) return 10;
+  if(diff>=8)  return 5;
+  return 0;
+}
+
+// Score for KPI3 — Apr onwards only
+// BASELINE = 989,958.28 (fixed)
+// Tier 1: prorate_margin (no TK) >= baseline           → 9
+// Tier 2: prorate_margin - TK_cost >= baseline         → 12
+// Tier 3: prorate_margin - TK_cost >= baseline * 1.01  → 15
+// Below baseline:
+//   >= baseline * 0.99  → 6
+//   >= baseline * 0.985 → 3
+//   < baseline * 0.98   → 0
+// KPI3 scoring:
+// Tier 9:  prorate_margin_pct >= BASE_PCT (14.63%)
+// Tier 12: (prorate_margin - TK) / prorate_sale * 100 >= BASE_PCT
+// Tier 15: (prorate_margin - TK) / prorate_sale * 100 >= BASE_PCT * 1.01
+// Below BASE_PCT: -1% → 6, -1.5% → 3, -2% → 0
+function scoreKpi3(prorate_margin, tk_cost, prorate_sale){
+  var BASE_PCT = 14.63;
+  if(!prorate_sale || prorate_sale === 0) return 0;
+  var prorate_pct      = prorate_margin / prorate_sale * 100;
+  var after_tk_pct     = (prorate_margin - tk_cost) / prorate_sale * 100;
+  if(after_tk_pct >= BASE_PCT * 1.01) return 15;
+  if(after_tk_pct >= BASE_PCT)        return 12;
+  if(prorate_pct  >= BASE_PCT)        return 9;
+  if(prorate_pct  >= BASE_PCT - 1)    return 6;
+  if(prorate_pct  >= BASE_PCT - 1.5)  return 3;
+  return 0;
+}
+
+// Score for KPI4: BAD% is negative (e.g. -1.5%)
+// ≥ means closer to 0 (less bad)
+// ≥ -1.0%  → 10   (best: very little bad)
+// ≥ -1.5%  → 8
+// ≥ -1.8%  → 6
+// ≥ -2.1%  → 4
+// ≥ -2.4%  → 2
+// ≥ -2.7%  → 1
+// < -2.7%  → 0
+function scoreKpi4(badPct){
+  if(badPct >= -1.0) return 10;
+  if(badPct >= -1.5) return 8;
+  if(badPct >= -1.8) return 6;
+  if(badPct >= -2.1) return 4;
+  if(badPct >= -2.4) return 2;
+  if(badPct >= -2.7) return 1;
+  return 0;
+}
+
+function scoreColor(score, max){
+  var r=score/max;
+  if(r>=0.8) return 'var(--green)';
+  if(r>=0.5) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function fmtNum(n){ return n===null||n===undefined||isNaN(n)?'—':Number(n).toLocaleString('th-TH',{maximumFractionDigits:0}); }
+function _buildMockHourly(){
+  var DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var HOURS = []; for(var h=6;h<=23;h++) HOURS.push(h+':00');
+  // Peak hours: 10-12 and 17-20, weekends higher
+  var peakH = {10:1.4,11:1.6,12:1.8,13:1.3,17:1.4,18:1.7,19:1.5,20:1.2};
+  var dowMult = {Mon:1.0,Tue:0.95,Wed:1.0,Thu:1.05,Fri:1.15,Sat:1.4,Sun:1.3};
+  var heatmap = DOW.map(function(d){
+    return{dow:d, values:HOURS.map(function(lbl){
+      var h=parseInt(lbl); if(h<6) return 0;
+      var base = 5000 + Math.random()*3000;
+      var hm = peakH[h]||0.6; var dm = dowMult[d]||1;
+      return Math.round(base*hm*dm*(0.85+Math.random()*0.3));
+    })};
+  });
+  var avgByHour = HOURS.map(function(lbl){
+    var h=parseInt(lbl);
+    var total=DOW.reduce(function(s,d,i){return s+(heatmap[i].values[HOURS.indexOf(lbl)]||0);},0);
+    return{hour:lbl, avg:Math.round(total/7), total:total};
+  });
+  return{hours:HOURS, heatmap:heatmap, avgByHour:avgByHour, dateRange:'11/04/2026 – 21/04/2026'};
+}
+
+function fmtFull(n){ var v=Number(n||0); return '฿'+v.toLocaleString('th-TH',{maximumFractionDigits:0}); }
+function fmtPct(n,decimals){ return n===null||n===undefined||isNaN(n)?'—':(Number(n)).toFixed(decimals===undefined?2:decimals)+'%'; }
+function diffClass(v){ return v>0?'diff-pos':v<0?'diff-neg':'diff-neu'; }
+
+// Month meta
+var MONTHS_META = {
+  2:  {name:'Feb 26', year:2026, month:2},
+  3:  {name:'Mar 26', year:2026, month:3},
+  4:  {name:'Apr 26', year:2026, month:4}
+};
+
+function computeKpiFromData(rawData){
+  // rawData = state.data (from GAS or mock)
+  // rawData.byDate = [{date, sales, channels:{B2C,B2B,O2O}, margin, ffSales, ffBad, ...}]
+  // We need per-month aggregations
+
+  var months = [2,3,4]; // Feb, Mar, Apr
+  var TAOKAE = 198000;
+  var BASELINE_MARGIN_PCT = 14.63;
+
+  // ── Aggregate per month ──
+  var monthlyData = {}; // keyed by month number
+  months.forEach(function(m){ monthlyData[m]={
+    sales_b2co2o:0, sales_all:0, margin:0,
+    ff_sales:0, ff_bad:0,
+    days_with_data:0, dates:{}
+  };});
+
+  // ALWAYS use unfiltered rows for KPI (need Mar as baseline regardless of filter)
+  var rows = state.kpiAllRows || (rawData && rawData._rows) || [];
+
+  rows.forEach(function(r){
+    var dt = new Date(r.date);
+    if(!dt || isNaN(dt)) return;
+    var m = dt.getMonth()+1;
+    if(!monthlyData[m]) return;
+    var d = monthlyData[m];
+    var ch = r.channel || '';
+    var sales = r.sales||0;
+    var margin = r.margin||0;
+    var isFresh = (r.division||'').toLowerCase().indexOf('fresh')!==-1;
+
+    d.sales_all += sales;
+    d.margin += margin;
+    if(ch==='B2C'||ch==='O2O') d.sales_b2co2o += sales;
+    if(isFresh){
+      d.ff_sales += sales;
+      d.ff_bad += (r.bad||0);
+    }
+    d.dates[r.date]=1;
+  });
+
+  months.forEach(function(m){
+    monthlyData[m].days_with_data = Object.keys(monthlyData[m].dates).length;
+  });
+
+  // ── KPI 1 ──
+  // Baseline = Mar actual B2C+O2O total (fixed for all months)
+  var KPI1_BASELINE = monthlyData[3].sales_b2co2o; // e.g. 6,760,303
+  var KPI1_GOAL24   = KPI1_BASELINE * 1.24;         // e.g. 8,382,776
+
+  var kpi1Rows = [];
+  var kpi1Scores = {};
+  months.forEach(function(m){
+    var meta = MONTHS_META[m];
+    var totalDays = daysInMonth(meta.year, meta.month);
+    var dataDays = monthlyData[m].days_with_data;
+    var actual = monthlyData[m].sales_b2co2o;
+    var prorate = dataDays > 0 ? (actual / dataDays * totalDays) : 0;
+    // Diff = (prorate - baseline) / baseline × 100
+    var diff = KPI1_BASELINE > 0 ? ((prorate - KPI1_BASELINE) / KPI1_BASELINE * 100) : null;
+    // Score only from Apr+; Feb and Mar no score
+    var score = (m >= 4) ? (diff !== null ? scoreKpi1(diff) : null) : null;
+    kpi1Scores[m] = score;
+    kpi1Rows.push({
+      m:m, name:meta.name, totalDays:totalDays, dataDays:dataDays,
+      baseline: KPI1_BASELINE,  // same fixed value for all months
+      goal24:   KPI1_GOAL24,    // same fixed value for all months
+      actual:actual, prorate:prorate, diff:diff, score:score,
+      isBaseline: m===3
+    });
+  });
+
+  // ── KPI 3 ──
+  var KPI3_BASELINE = 989958.28; // Fixed baseline (Mar margin)
+
+  var kpi3Rows = [];
+  var kpi3Scores = {};
+  months.forEach(function(m){
+    var meta = MONTHS_META[m];
+    var totalDays = daysInMonth(meta.year, meta.month);
+    var dataDays = monthlyData[m].days_with_data;
+    var actualSale = monthlyData[m].sales_all;
+    var actualMargin = monthlyData[m].margin;
+    var prorate_margin = dataDays>0 ? (actualMargin/dataDays*totalDays) : 0;
+    var prorate_sale = dataDays>0 ? (actualSale/dataDays*totalDays) : 0;
+    var prorate_pct = prorate_sale>0 ? (prorate_margin/prorate_sale*100) : 0;
+    var tk_cost = (m>=4) ? TAOKAE : 0; // TK cost only from Apr onwards
+    var margin_after_tk = prorate_margin - tk_cost;
+    var after_tk_pct = prorate_sale>0 ? (margin_after_tk/prorate_sale*100) : 0;
+    // Score only from Apr; Feb/Mar = null
+    var score = (m>=4) ? scoreKpi3(prorate_margin, tk_cost, prorate_sale) : null;
+    kpi3Scores[m] = score;
+    kpi3Rows.push({
+      m:m, name:meta.name, actualSale:actualSale,
+      kpi3_baseline: KPI3_BASELINE,
+      actualMargin:actualMargin, prorate_margin:prorate_margin,
+      prorate_pct:prorate_pct, tk_cost:tk_cost,
+      margin_after_tk:margin_after_tk, after_tk_pct:after_tk_pct,
+      score:score, isBaseline:m===3
+    });
+  });
+
+  // ── KPI 4 ──
+  var kpi4Rows = [];
+  var kpi4Scores = {};
+  months.forEach(function(m){
+    var meta = MONTHS_META[m];
+    var totalDays = daysInMonth(meta.year, meta.month);
+    var dataDays = monthlyData[m].days_with_data;
+    var ff_sales_act = monthlyData[m].ff_sales;
+    var ff_bad_act = monthlyData[m].ff_bad;
+    var ff_sales_prorate = dataDays>0 ? (ff_sales_act/dataDays*totalDays) : 0;
+    var ff_bad_prorate = dataDays>0 ? (ff_bad_act/dataDays*totalDays) : 0;
+    var bad_pct_act = ff_sales_act>0 ? (ff_bad_act/ff_sales_act*100) : null;
+    var bad_pct_fct = ff_sales_prorate>0 ? (ff_bad_prorate/ff_sales_prorate*100) : null;
+    var score = bad_pct_fct!==null ? scoreKpi4(bad_pct_fct) : null;
+    kpi4Scores[m] = score;
+    kpi4Rows.push({
+      m:m, name:meta.name, totalDays:totalDays, dataDays:dataDays,
+      ff_sales_act:ff_sales_act, ff_sales_prorate:ff_sales_prorate,
+      ff_bad_act:ff_bad_act, ff_bad_prorate:ff_bad_prorate,
+      bad_pct_act:bad_pct_act, bad_pct_fct:bad_pct_fct, score:score,
+      isBaseline:false
+    });
+  });
+
+  // current month = latest month with data
+  var currentMonth = 2;
+  months.forEach(function(m){ if(monthlyData[m].days_with_data>0) currentMonth=m; });
+
+  var totalScore = (kpi1Scores[currentMonth]||0) + (kpi3Scores[currentMonth]||0) + (kpi4Scores[currentMonth]||0);
+
+  return {kpi1:kpi1Rows, kpi3:kpi3Rows, kpi4:kpi4Rows, currentMonth:currentMonth, totalScore:totalScore, monthlyData:monthlyData};
+}
+
+// ── KPI Render Helper: build transposed table (rows = metrics, cols = months) ──
+function buildKpiTable(theadId, tbodyId, rowDefs, monthData, currentMonth){
+  var thead = document.getElementById(theadId);
+  var tbody = document.getElementById(tbodyId);
+  if(!thead||!tbody) return;
+
+  var months = monthData.map(function(d){return d.m;});
+
+  // Header row: Metric | Feb | Mar | Apr ...
+  var hRow = '<tr><th style="min-width:140px;max-width:200px">Metric</th>';
+  months.forEach(function(m){
+    var isCur = m===currentMonth;
+    var meta = MONTHS_META[m]||{name:'M'+m};
+    hRow += '<th class="num-col" style="'+(isCur?'color:var(--green);background:var(--green-dim);':'')+'">'
+      +meta.name+(isCur?' ◀':'')+'</th>';
+  });
+  hRow += '</tr>';
+  thead.innerHTML = hRow;
+
+  // Body rows: one row per metric
+  tbody.innerHTML = '';
+  rowDefs.forEach(function(rd){
+    var tr = '<tr>';
+    tr += '<td style="color:var(--txt2);font-size:11px;white-space:normal;padding-right:8px;max-width:160px">'+rd.label+'</td>';
+    months.forEach(function(m){
+      var mObj = monthData.find(function(d){return d.m===m;});
+      var isCur = m===currentMonth;
+      var cellStyle = isCur?'background:rgba(34,201,122,0.06)':'';
+      var val = mObj ? rd.cell(mObj, m) : '—';
+      tr += '<td class="num-col kpi-data-table" style="'+cellStyle+'">'+val+'</td>';
+    });
+    tr += '</tr>';
+    tbody.innerHTML += tr;
+  });
+}
+
+function renderKpiPage(kpiRaw){
+  var rawData = state.data || {};
+  var kpi = computeKpiFromData(rawData);
+
+  // Header summary
+  var asofEl = document.getElementById('kpi-asof');
+  var totalEl = document.getElementById('kpi-total-pts');
+  if(asofEl) asofEl.textContent = MONTHS_META[kpi.currentMonth]?MONTHS_META[kpi.currentMonth].name:'—';
+  if(totalEl){ totalEl.textContent = kpi.totalScore; totalEl.style.color = scoreColor(kpi.totalScore,50); }
+
+  // ── KPI 1: months as columns ──
+  var b1=document.getElementById('kpi1-score-badge');
+  var curK1=kpi.kpi1.find(function(r){return r.m===kpi.currentMonth;});
+  if(b1&&curK1) b1.textContent=(curK1.score!==null?curK1.score:'—')+' / 25 pts';
+
+  buildKpiTable('thead-kpi1','tbody-kpi1',[
+    {label:'วันในเดือน',        cell:function(r){ return r.totalDays; }},
+    {label:'วันที่มีข้อมูล',     cell:function(r){ return r.dataDays; }},
+    {label:'Baseline Mar B2C+O2O', cell:function(r,m){
+      if(m===2) return '—';                                          // Feb: hide
+      if(m===3) return '<span style="color:var(--blue)">Base</span>'; // Mar: show "Base"
+      return '<span style="color:var(--blue)">'+fmtNum(r.baseline)+'</span>'; // Apr+: show number
+    }},
+    {label:'Goal +24% (฿)',      cell:function(r,m){
+      if(m<=3) return '—';   // Feb & Mar: hide
+      return fmtNum(r.goal24);
+    }},
+    {label:'Actual Sale B2C+O2O',cell:function(r){ return fmtNum(r.actual); }},
+    {label:'Sales Prorate',      cell:function(r){ return '<b>'+fmtNum(r.prorate)+'</b>'; }},
+    {label:'Diff vs Baseline',   cell:function(r,m){
+      if(m===2) return '—';
+      if(m===3) return '<span style="color:var(--blue)">(Baseline)</span>';
+      return r.diff!==null?'<span class="'+diffClass(r.diff)+'">'+r.diff.toFixed(2)+'%</span>':'—';
+    }},
+    {label:'Score / 25',         cell:function(r,m){
+      if(m<=3) return '—';
+      return r.score!==null?'<b style="font-size:14px;color:'+scoreColor(r.score,25)+'">'+r.score+'</b>':'—';
+    }}
+  ], kpi.kpi1, kpi.currentMonth);
+
+  // ── KPI 3 ──
+  var b3=document.getElementById('kpi3-score-badge');
+  var curK3=kpi.kpi3.find(function(r){return r.m===kpi.currentMonth;});
+  if(b3&&curK3) b3.textContent=(curK3.score!==null?curK3.score:'—')+' / 15 pts';
+
+  buildKpiTable('thead-kpi3','tbody-kpi3',[
+    {label:'Actual Sale (All CH)',  cell:function(r){ return fmtNum(r.actualSale); }},
+    {label:'Baseline Margin (฿989,958)',cell:function(r){ return '<span style="color:var(--blue)">989,958</span>'; }},
+    {label:'Scan Margin Actual',    cell:function(r){ return fmtNum(r.actualMargin); }},
+    {label:'Prorate Scan Margin',   cell:function(r){ return '<b>'+fmtNum(r.prorate_margin)+'</b>'; }},
+    {label:'Prorate Margin %',      cell:function(r){ return fmtPct(r.prorate_pct); }},
+    {label:'Taokae Cost 50%',       cell:function(r){ return r.tk_cost>0?'<span style="color:var(--red)">-'+fmtNum(r.tk_cost)+'</span>':'—'; }},
+    {label:'Margin after TK Cost',  cell:function(r){ return r.tk_cost>0?fmtNum(r.margin_after_tk):'—'; }},
+    {label:'Score / 15',            cell:function(r,m){
+      if(r.score===null) return '—';
+      return '<b style="font-size:14px;color:'+scoreColor(r.score,15)+'">'+r.score+'</b>';
+    }}
+  ], kpi.kpi3, kpi.currentMonth);
+
+  // ── KPI 4 ──
+  var b4=document.getElementById('kpi4-score-badge');
+  var curK4=kpi.kpi4.find(function(r){return r.m===kpi.currentMonth;});
+  if(b4&&curK4) b4.textContent=(curK4.score!==null?curK4.score:'—')+' / 10 pts';
+
+  buildKpiTable('thead-kpi4','tbody-kpi4',[
+    {label:'วันในเดือน',            cell:function(r){ return r.totalDays; }},
+    {label:'วันที่มีข้อมูล',         cell:function(r){ return r.dataDays; }},
+    {label:'FF Sales Actual',        cell:function(r){ return fmtNum(r.ff_sales_act); }},
+    {label:'FF Sales Prorate',       cell:function(r){ return '<b>'+fmtNum(r.ff_sales_prorate)+'</b>'; }},
+    {label:'BAD Actual',             cell:function(r){ return fmtNum(r.ff_bad_act); }},
+    {label:'BAD Prorate (Fct)',      cell:function(r){ return fmtNum(r.ff_bad_prorate); }},
+    {label:'BAD% of FF Act',         cell:function(r){ return r.bad_pct_act!==null?'<span class="'+diffClass(r.bad_pct_act)+'">'+r.bad_pct_act.toFixed(2)+'%</span>':'—'; }},
+    {label:'BAD% of FF Prorate',     cell:function(r){ return r.bad_pct_fct!==null?'<span class="'+diffClass(r.bad_pct_fct)+'">'+r.bad_pct_fct.toFixed(2)+'%</span>':'—'; }},
+    {label:'Score / 10',             cell:function(r){
+      if(r.score===null) return '—';
+      return '<b style="font-size:14px;color:'+scoreColor(r.score,10)+'">'+r.score+'</b>';
+    }}
+  ], kpi.kpi4, kpi.currentMonth);
+}
+
+
+// ═══════════════════════════════════════════════
+//  WEEK-ON-WEEK ENGINE
+// ═══════════════════════════════════════════════
+
+function getWeekBounds(dateStr){
+  // Returns {start, end} as Date for the ISO week containing dateStr
+  var d = new Date(dateStr);
+  var day = d.getDay(); // 0=Sun
+  var diffToMon = (day===0) ? -6 : 1-day;
+  var mon = new Date(d); mon.setDate(d.getDate()+diffToMon); mon.setHours(0,0,0,0);
+  var sun = new Date(mon); sun.setDate(mon.getDate()+6); sun.setHours(23,59,59,999);
+  return {start:mon, end:sun};
+}
+
+function fmtDateShort(d){
+  return _pad(d.getDate())+'/'+_pad(d.getMonth()+1);
+}
+
+function computeWoW(rows){
+  if(!rows||!rows.length) return null;
+
+  // Find latest date in data
+  var allDates = rows.map(function(r){
+    return new Date(r.date);
+  }).filter(function(d){return !isNaN(d);}).sort(function(a,b){return b-a;});
+  if(!allDates.length) return null;
+
+  var latestDate = allDates[0];
+  var thisWeek = getWeekBounds(latestDate.toISOString().slice(0,10));
+  var lastWeekEnd = new Date(thisWeek.start); lastWeekEnd.setDate(lastWeekEnd.getDate()-1);
+  var lastWeek = getWeekBounds(lastWeekEnd.toISOString().slice(0,10));
+
+  function aggWeek(wStart, wEnd){
+    var agg = {sales:0, margin:0, bad:0, rtc:0, channels:{}, dates:{}};
+    rows.forEach(function(r){
+      var dt = new Date(r.date); if(isNaN(dt)) return;
+      dt.setHours(12,0,0,0);
+      if(dt < wStart || dt > wEnd) return;
+      agg.sales  += (r.sales||0);
+      agg.margin += (r.margin||0);
+      agg.bad    -= Math.abs(r.bad||0);   // store as negative
+      agg.rtc    -= Math.abs(r.rtc||0);   // store as negative
+      var ch = r.channel||'Other';
+      agg.channels[ch] = (agg.channels[ch]||0) + (r.sales||0);
+      agg.dates[r.date] = 1;
+    });
+    agg.dayCount = Object.keys(agg.dates).length;
+    return agg;
+  }
+
+  var tw = aggWeek(thisWeek.start, thisWeek.end);
+  var lw = aggWeek(lastWeek.start, lastWeek.end);
+
+  // Prorate this week to 7 days
+  var twDays = tw.dayCount || 1;
+  var lwDays = lw.dayCount || 1;
+  function pro(val, days){ return days > 0 ? val/days*7 : 0; }
+
+  var twP = {
+    sales:  pro(tw.sales,  twDays),
+    margin: pro(tw.margin, twDays),
+    bad:    pro(tw.bad,    twDays),
+    rtc:    pro(tw.rtc,    twDays),
+    channels: {}
+  };
+  Object.keys(tw.channels).forEach(function(ch){
+    twP.channels[ch] = pro(tw.channels[ch], twDays);
+  });
+
+  // Last week actual (should be 7 days — no prorate needed)
+  var lwA = {
+    sales:  lw.sales,
+    margin: lw.margin,
+    bad:    lw.bad,
+    rtc:    lw.rtc,
+    channels: lw.channels
+  };
+
+  function diff(tw, lw){ return lw!==0 ? (tw-lw)/Math.abs(lw)*100 : null; }
+
+  // For BAD/RTC: more negative = worse, so diff logic inverts
+  // If tw.bad = -30000 and lw.bad = -20000 → tw is worse → show as negative/red
+  function diffLoss(tw, lw){
+    // tw and lw are both negative; larger absolute = worse
+    if(lw===0) return null;
+    return (tw-lw)/Math.abs(lw)*100; // negative diff = worse (went more negative)
+  }
+
+  return {
+    thisWeek: {
+      label: fmtDateShort(thisWeek.start)+' – '+fmtDateShort(latestDate)+' ('+twDays+' วัน)',
+      note: 'prorate → '+fmtDateShort(thisWeek.start)+' – '+fmtDateShort(thisWeek.end)+' (7 วัน)',
+      days: twDays,
+      data: twP
+    },
+    lastWeek: {
+      label: fmtDateShort(lastWeek.start)+' – '+fmtDateShort(lastWeekEnd)+' ('+lwDays+' วัน)',
+      note: lwDays===7 ? 'ครบ 7 วัน' : 'มีข้อมูล '+lwDays+' วัน',
+      days: lwDays,
+      data: lwA
+    },
+    diffs: {
+      sales:  diff(twP.sales,  lwA.sales),
+      margin: diff(twP.margin, lwA.margin),
+      bad:    diffLoss(twP.bad, lwA.bad),
+      rtc:    diffLoss(twP.rtc, lwA.rtc)
+    }
+  };
+}
+
+function renderWoW(rows){
+  var container = document.getElementById('wowContainer');
+  if(!container) return;
+  var wow = computeWoW(rows);
+  if(!wow){
+    container.innerHTML='<div class="empty-state" style="padding:24px 0"><div class="icon">📭</div>ไม่มีข้อมูลเพียงพอ</div>';
+    return;
+  }
+
+  var tw = wow.thisWeek;
+  var lw = wow.lastWeek;
+  var df = wow.diffs;
+
+  function pillHtml(diff, invertBad){
+    if(diff===null) return '<span class="wow-base">—</span>';
+    var better = invertBad ? diff > 0 : diff > 0; // for bad/rtc: going positive (less negative) = better
+    // but diffLoss: negative = worse (more absolute loss), positive = better
+    var cls = diff > 0 ? 'wow-good' : diff < 0 ? 'wow-bad' : 'wow-neu';
+    var arrow = diff > 0 ? '▲' : '▼';
+    return '<span class="wow-pill '+cls+'">'+arrow+' '+Math.abs(diff).toFixed(1)+'%</span>';
+  }
+  function pillBad(diff){
+    // diff negative = worse (more bad), diff positive = better (less bad)
+    if(diff===null) return '<span class="wow-base">—</span>';
+    var cls = diff >= 0 ? 'wow-good' : 'wow-bad';
+    var arrow = diff >= 0 ? '▲' : '▼';
+    var note = diff >= 0 ? 'ดีขึ้น' : 'แย่ลง';
+    return '<span class="wow-pill '+cls+'">'+arrow+' '+Math.abs(diff).toFixed(1)+'% ('+note+')</span>';
+  }
+
+  function fmtLoss(v){ return v===0?'—':'<span style="color:var(--red)">'+fmtFull(v)+'</span>'; }
+  function fmtPctOf(v, sales){ return sales!==0?'('+Math.abs(v/sales*100).toFixed(2)+'%)':''; }
+
+  var twSales = tw.data.sales, lwSales = lw.data.sales;
+
+  // Build channel rows
+  var allChs = Array.from(new Set(
+    Object.keys(tw.data.channels).concat(Object.keys(lw.data.channels))
+  )).sort();
+  var maxChSales = Math.max.apply(null, allChs.map(function(ch){
+    return Math.max(tw.data.channels[ch]||0, lw.data.channels[ch]||0);
+  })) || 1;
+
+  var chColors = {B2C:'var(--blue)',B2B:'var(--green)',O2O:'var(--amber)'};
+  var chColorsLight = {B2C:'#1a5cbf44',B2B:'#0b3d2844',O2O:'#3d290844'};
+
+  var chHeaderHtml = '<div class="wow-ch-header">'+
+    '<div style="font-size:11px;color:var(--txt3)">Channel</div>'+
+    '<div style="font-size:11px;color:var(--txt3);font-weight:600;text-align:center">Last week</div>'+
+    '<div style="font-size:11px;color:var(--blue);font-weight:600;text-align:center">This week</div>'+
+    '<div style="font-size:11px;color:var(--txt3);text-align:center">%diff</div>'+
+    '</div>';
+
+  var chRowsHtml = allChs.map(function(ch){
+    var twV = tw.data.channels[ch]||0;
+    var lwV = lw.data.channels[ch]||0;
+    var twShare = twSales>0?(twV/twSales*100).toFixed(1):'0.0';
+    var lwShare = lwSales>0?(lwV/lwSales*100).toFixed(1):'0.0';
+    var d = lwV!==0?(twV-lwV)/Math.abs(lwV)*100:null;
+    var dPill = d===null?'—':'<span class="wow-pill '+(d>=0?'wow-good':'wow-bad')+'">'+
+      (d>=0?'▲':'▼')+Math.abs(d).toFixed(1)+'%</span>';
+    var twBarW = (twV/maxChSales*100).toFixed(0);
+    var lwBarW = (lwV/maxChSales*100).toFixed(0);
+    var col = chColors[ch]||'var(--purple)';
+    var colLight = chColorsLight[ch]||'var(--purple-dim)';
+    return '<div class="wow-ch-row">'+
+      '<div class="wow-ch-name" style="color:'+col+'">'+ch+'</div>'+
+      '<div><div class="wow-ch-val">'+fmtFull(lwV)+'</div>'+
+         '<div class="wow-bar-wrap"><div class="wow-bar-fill" style="width:'+lwBarW+'%;background:'+colLight+';border:1px solid '+col+'"></div></div>'+
+         '<div class="wow-ch-share">'+lwShare+'% share</div></div>'+
+      '<div><div class="wow-ch-val">'+fmtFull(twV)+'</div>'+
+         '<div class="wow-bar-wrap"><div class="wow-bar-fill" style="width:'+twBarW+'%;background:'+col+'"></div></div>'+
+         '<div class="wow-ch-share">'+twShare+'% share</div></div>'+
+      '<div style="text-align:center">'+dPill+'</div>'+
+      '</div>';
+  }).join('');
+
+  var html = '<div class="wow-wrap">'+
+
+    // Header — Last week LEFT, This week RIGHT
+    '<div class="wow-week-header">'+
+      '<div></div>'+
+      '<div><span class="wow-tag wow-tag-lw">Last week · '+lw.label+'</span>'+
+           '<div class="wow-tag-note">'+lw.note+'</div></div>'+
+      '<div><span class="wow-tag wow-tag-tw">This week · '+tw.label+'</span>'+
+           '<div class="wow-tag-note">'+tw.note+'</div></div>'+
+    '</div>'+
+
+    // Sales
+    '<div class="wow-row">'+
+      '<div><div class="wow-metric">ยอดขายรวม</div><div class="wow-metric-sub">all channels</div></div>'+
+      '<div class="wow-cell"><div class="wow-val">'+fmtFull(lwSales)+'</div><div class="wow-val-sub">'+Number(lwSales).toLocaleString('th-TH',{maximumFractionDigits:0})+'</div></div>'+
+      '<div class="wow-cell"><div class="wow-val">'+fmtFull(twSales)+'</div><div class="wow-val-sub">'+Number(twSales).toLocaleString('th-TH',{maximumFractionDigits:0})+'</div></div>'+
+    '</div>'+
+    '<div class="wow-diff-row"><div></div><div style="text-align:center"><span class="wow-base">baseline</span></div><div style="text-align:center">'+pillHtml(df.sales,false)+'</div></div>'+
+
+    // Margin
+    '<div class="wow-row">'+
+      '<div><div class="wow-metric">Scan Margin</div><div class="wow-metric-sub">฿ และ % ของยอดขาย</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--green)">'+fmtFull(lw.data.margin)+'</div>'+
+        '<div class="wow-val-sub">'+(lwSales>0?(lw.data.margin/lwSales*100).toFixed(1)+'%':'—')+'</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--green)">'+fmtFull(tw.data.margin)+'</div>'+
+        '<div class="wow-val-sub">'+(twSales>0?(tw.data.margin/twSales*100).toFixed(1)+'%':'—')+'</div></div>'+
+    '</div>'+
+    '<div class="wow-diff-row"><div></div><div></div><div style="text-align:center">'+pillHtml(df.margin,false)+'</div></div>'+
+
+    // BAD
+    '<div class="wow-row">'+
+      '<div><div class="wow-metric">BAD</div><div class="wow-metric-sub">ติดลบ · ยิ่งน้อยยิ่งดี</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--red)">'+fmtFull(lw.data.bad)+'</div>'+
+        '<div class="wow-val-sub">'+fmtPctOf(lw.data.bad,lwSales)+' of sales</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--red)">'+fmtFull(tw.data.bad)+'</div>'+
+        '<div class="wow-val-sub">'+fmtPctOf(tw.data.bad,twSales)+' of sales</div></div>'+
+    '</div>'+
+    '<div class="wow-diff-row"><div></div><div></div><div style="text-align:center">'+pillBad(df.bad)+'</div></div>'+
+
+    // RTC
+    '<div class="wow-row">'+
+      '<div><div class="wow-metric">RTC</div><div class="wow-metric-sub">ติดลบ · ยิ่งน้อยยิ่งดี</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--amber)">'+fmtFull(lw.data.rtc)+'</div>'+
+        '<div class="wow-val-sub">'+fmtPctOf(lw.data.rtc,lwSales)+' of sales</div></div>'+
+      '<div class="wow-cell"><div class="wow-val" style="color:var(--amber)">'+fmtFull(tw.data.rtc)+'</div>'+
+        '<div class="wow-val-sub">'+fmtPctOf(tw.data.rtc,twSales)+' of sales</div></div>'+
+    '</div>'+
+    '<div class="wow-diff-row"><div></div><div></div><div style="text-align:center">'+pillBad(df.rtc)+'</div></div>'+
+
+    // Channel breakdown
+    '<hr class="wow-divider">'+
+    '<div style="font-size:12px;font-weight:600;color:var(--txt);margin-bottom:8px">Channel Breakdown</div>'+
+    chHeaderHtml + chRowsHtml +
+
+    '</div>';
+
+  container.innerHTML = html;
+}
+
+function chartOpts(extra){
+  var isLight=document.body.classList.contains('light-mode');
+  var txtCol=isLight?'#4a5568':'#8a9bb8';
+  var tickCol=isLight?'#8899b2':'#4d607c';
+  var gridCol=isLight?'rgba(0,0,0,0.07)':'rgba(31,45,66,0.25)';
+  var tooltipBg=isLight?'#ffffff':'#1c2639';
+  var tooltipTitle=isLight?'#1a2233':'#e4eaf4';
+  var tooltipBody=isLight?'#4a5568':'#8a9bb8';
+  var tooltipBorder=isLight?'#d0d7e3':'#1f2d42';
+  var base={responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{color:txtCol,font:{size:11,family:"'Google Sans',sans-serif"},padding:10}},
+      tooltip:{backgroundColor:tooltipBg,titleColor:tooltipTitle,bodyColor:tooltipBody,borderColor:tooltipBorder,borderWidth:1}
+    },
+    scales:{
+      x:{grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}},
+      y:{grid:{color:gridCol},ticks:{color:tickCol,font:{size:10}}}
+    }
+  };
+  return mergeDeep(base,extra||{});
+}
+function mergeDeep(target,source){for(var k in source){if(source[k]&&typeof source[k]==='object'&&!Array.isArray(source[k])){if(!target[k])target[k]={};mergeDeep(target[k],source[k]);}else{target[k]=source[k];}}return target;}
+
+var sortDir={};
+function sortTable(tblId,col){
+  var tbl=document.getElementById(tblId);var rows=Array.from(tbl.tBodies[0].rows);
+  sortDir[tblId+col]=!(sortDir[tblId+col]);
+  rows.sort(function(a,b){var av=a.cells[col].textContent.replace(/[฿,KMB%]/g,'');var bv=b.cells[col].textContent.replace(/[฿,KMB%]/g,'');var an=parseFloat(av),bn=parseFloat(bv);if(!isNaN(an)&&!isNaN(bn))return sortDir[tblId+col]?an-bn:bn-an;return sortDir[tblId+col]?av.localeCompare(bv):bv.localeCompare(av);});
+  rows.forEach(function(r){tbl.tBodies[0].appendChild(r);});
+}
+</script>
+</body>
+</html>
